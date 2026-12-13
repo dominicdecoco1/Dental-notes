@@ -33,7 +33,7 @@ function addText(t){t=t.trim();if(!t)return;raw.value+=(raw.value&&!/\s$/.test(r
 async function keepAwake(){try{wake=await navigator.wakeLock?.request('screen')}catch{}}
 function letSleep(){try{wake&&wake.release()}catch{};wake=null}
 mic.onclick=()=>{
-  if(on){ $('dgkey').value.trim()?dgStop():grStop(); return }
+  if(on){ $('dgkey').value.trim()?dgStop():grStop(); afterStop(); return }
   if($('dgkey').value.trim()) dgStart();
   else if($('grkey').value.trim()) grStart();
   else {st.textContent='Add your free Groq key in Settings first.';openSet()}
@@ -134,13 +134,11 @@ function dgStop(){
   node=stream=ctx=null;ui(false);
 }
 
-// ---------- Note writer: Claude ----------
-function prompt(text){
+// ---------- Note writer ----------
+function rules(){
   const list=$('secs').value.split('\n').map(s=>s.trim()).filter(Boolean);
   const extra=$('extra').value.trim();
-  return `You are an experienced UK dental nurse writing an Exam & Diagnosis (E&D) clinical note for a dentist, from their dictation during a check-up. The note will be pasted into Plato dental software as plain text.
-
-Rules:
+  return `Rules:
 - Use ONLY these section headings, in this order, in capitals on their own line:
 ${list.map(s=>'  '+s.toUpperCase()).join('\n')}
 - Include a section only if the dictation mentions it. Never invent findings, values or treatment.
@@ -150,47 +148,95 @@ ${list.map(s=>'  '+s.toUpperCase()).join('\n')}
 - The dictation is a speech-to-text transcript and may contain misheard words, filler, repeats and self-corrections ("no wait, the 47"). Interpret it as the dentist meant it.
 - Remove names, dates of birth, addresses or other patient identifiers if any were said.
 - After the note, if anything usually expected in a UK check-up is missing (medical history, BPE, soft tissue/oral cancer screen, radiograph justification and grade, recall interval), add a final heading "CHECK BEFORE SAVING" with one bullet per missing item. Otherwise leave it out.
-- No markdown (no **, no #). Output the note only, nothing before or after.${extra?'\n- Also: '+extra:''}
+- No markdown (no **, no #). Output the note only, nothing before or after.${extra?'\n- Also: '+extra:''}`;
+}
+const INTRO='You are an experienced UK dental nurse writing an Exam & Diagnosis (E&D) clinical note for a dentist, from their dictation during a check-up. The note will be pasted into Plato dental software as plain text.';
+function prompt(text){
+  return `${INTRO}
+
+${rules()}
 
 Dictation:
 """
 ${text}
 """`;
 }
+function mergePrompt(note,text){
+  return `${INTRO}
 
+You already wrote the note below (the dentist may have edited it by hand). The dentist has now dictated some extra things they forgot, from the same check-up. Return the FULL updated note:
+- Keep everything already in the note exactly as it is, unless the new dictation clearly corrects or replaces it.
+- Put each new item under the right heading, adding a heading in its correct place if it is not there yet.
+- Redo the "CHECK BEFORE SAVING" list so it only lists what is still missing (leave it out if nothing is).
+
+${rules()}
+
+Current note:
+"""
+${note}
+"""
+
+Extra dictation:
+"""
+${text}
+"""`;
+}
+
+// Text that has already gone into the note, so later dictation can be added on.
+let usedText='';
 const go=$('go');
+const syncGo=()=>{go.textContent=out.value.trim()?'Update notes':'Make notes'};
+out.addEventListener('input',syncGo);
+$('clear').addEventListener('click',()=>{usedText='';syncGo()});
+
 go.onclick=async()=>{
-  const text=(raw.value+' '+live.textContent).trim();
-  if(!text){st.textContent='Dictate or type something first.';return}
+  const all=(raw.value+' '+live.textContent).trim();
+  const note=out.value.trim();
+  const merge=!!note&&!!usedText&&all.startsWith(usedText.trim());
+  const text=merge?all.slice(usedText.trim().length).trim():all;
+  if(!text){st.textContent=note?'Nothing new to add. Tap the mic and dictate what you missed.':'Dictate or type something first.';return}
   const apiKey=$('ankey').value.trim(), grKey=$('grkey').value.trim();
   if(!apiKey&&!grKey){st.textContent='Add your free Groq key in Settings first.';openSet();return}
-  go.disabled=true;st.textContent='Writing notes…';out.value='';
+  go.disabled=true;st.textContent=merge?'Adding to your note…':'Writing notes…';
+  const p=merge?mergePrompt(note,text):prompt(text);
   try{
-    if(!apiKey){ await groqNotes(grKey,text); return }
-    const client=new Anthropic({apiKey,dangerouslyAllowBrowser:true});
-    const msg=await client.beta.messages.create({
-      model:'claude-opus-5-5',
-      max_tokens:16000,
-      output_config:{effort:'low'},
-      betas:['server-side-fallback-2026-07-01'],
-      fallbacks:'default',
-      messages:[{role:'user',content:prompt(text)}],
-    });
-    if(msg.stop_reason==='refusal'){st.textContent='The note writer declined this one. Try rewording.';return}
-    out.value=msg.content.filter(b=>b.type==='text').map(b=>b.text).join('').trim();
-    grow(out);$('copy').disabled=!out.value;st.textContent='Done. Check it, edit if needed, then Copy.';
+    const result=apiKey?await claudeWrite(apiKey,p):await groqWrite(grKey,p);
+    if(!result){st.textContent='No note came back. Try again.';return}
+    out.value=result;usedText=all;grow(out);$('copy').disabled=false;syncGo();
+    st.textContent=merge?'Added to your note. Check it, then Copy.':'Done. Check it, edit if needed, then Copy.';
   }catch(e){
     const s=e?.status;
-    st.textContent=s===401?'Anthropic key not accepted. Check it in Settings.':s===429?'Busy, wait a minute and try again.':s===400&&/credit/i.test(e.message)?'Your Anthropic account needs credit.':'Something went wrong: '+(e?.message||'unknown error');
+    st.textContent=s===401?'Key not accepted. Check it in Settings.':s===429?'Busy, wait a minute and try again.':(e?.message||'Something went wrong.');
   }finally{go.disabled=false}
 };
 
+// When you stop the mic and a note already exists, add the new bit to it automatically.
+async function afterStop(){
+  if(!out.value.trim())return;
+  await new Promise(r=>setTimeout(r,1800));
+  for(let i=0;i<200&&pending>0;i++)await new Promise(r=>setTimeout(r,300));
+  if(!on)go.click();
+}
+
+async function claudeWrite(apiKey,p){
+  const client=new Anthropic({apiKey,dangerouslyAllowBrowser:true});
+  const msg=await client.beta.messages.create({
+    model:'claude-opus-5-5',
+    max_tokens:16000,
+    output_config:{effort:'low'},
+    betas:['server-side-fallback-2026-07-01'],
+    fallbacks:'default',
+    messages:[{role:'user',content:p}],
+  });
+  if(msg.stop_reason==='refusal')throw new Error('The note writer declined this one. Try rewording.');
+  return msg.content.filter(b=>b.type==='text').map(b=>b.text).join('').trim();
+}
+
 // Free note writer: an open model on Groq's free tier.
-async function groqNotes(key,text){
+async function groqWrite(key,p){
   const r=await fetch(GROQ+'/chat/completions',{method:'POST',headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},
-    body:JSON.stringify({model:$('grmodel').value.trim()||'openai/gpt-oss-120b',temperature:0.2,max_completion_tokens:4000,messages:[{role:'user',content:prompt(text)}]})});
-  if(!r.ok){const t=await r.text();throw new Error(r.status===401?'Groq key not accepted. Check Settings.':r.status===429?'Free limit reached for now, try again in a minute.':'Note writer error '+r.status+': '+t.slice(0,160))}
+    body:JSON.stringify({model:$('grmodel').value.trim()||'openai/gpt-oss-120b',temperature:0.2,max_completion_tokens:4000,messages:[{role:'user',content:p}]})});
+  if(!r.ok){const t=await r.text();const e=new Error(r.status===401?'Groq key not accepted. Check Settings.':r.status===429?'Free limit reached for now, try again in a minute.':'Note writer error '+r.status+': '+t.slice(0,160));e.status=r.status;throw e}
   const j=await r.json();
-  out.value=(j.choices?.[0]?.message?.content||'').replace(/\*\*/g,'').trim();
-  grow(out);$('copy').disabled=!out.value;st.textContent='Done. Check it, edit if needed, then Copy.';
+  return (j.choices?.[0]?.message?.content||'').replace(/\*\*/g,'').trim();
 }

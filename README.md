@@ -4,7 +4,8 @@ A small, free web app for dictating a dental check-up and turning it into a shor
 
 1. Tap the mic and talk. Your words are transcribed by **Whisper large v3** on Groq's free tier, primed with about 60 dental terms. Text appears every 30 seconds or so.
 2. Tap **Make notes**. A free open model (**gpt-oss-120b** on Groq) sorts it into your E&D template, using FDI tooth numbers.
-3. Check the note, tap **Copy**, paste into Plato.
+3. Forgot something (e.g. medical or social history)? Tap the mic again, say it, tap stop. It's added into the right sections of the same note automatically.
+4. Check the note, tap **Copy**, paste into Plato. Tap **New patient** before the next one.
 
 ## Setup (one time, free)
 
