@@ -9,6 +9,9 @@
 <title>E&amp;D notes</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="manifest" href="manifest.json">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=2">
 <link rel="icon" type="image/png" href="icon-512.png">
 <link rel="stylesheet" href="style.css">
@@ -20,7 +23,7 @@
 <section class="card" id="sheet">
 <p class="lab">Groq API key (free: speech to text and note writer)</p>
 <input type="password" id="grkey" autocomplete="off" placeholder="gsk_...">
-<p class="small">Keys are kept only on this phone. Never share a screenshot of this screen.</p>
+<p class="small" id="keyst">Keys are kept only on this phone. Never share a screenshot of this screen.</p>
 <p class="lab">Template sections, one per line</p>
 <textarea id="secs" rows="10"></textarea>
 <p class="lab">Extra words to listen for (comma separated)</p>

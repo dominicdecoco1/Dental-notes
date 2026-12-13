@@ -10,7 +10,15 @@ const raw=$('raw'), out=$('out'), st=$('status'), live=$('live'), mic=$('mic');
 const get=(k,d)=>{try{return localStorage.getItem(k)??d}catch{return d}};
 const put=(k,v)=>{try{localStorage.setItem(k,v)}catch{}};
 const fields={grkey:'',dgkey:'',ankey:'',secs:DEF.join('\n'),words:'',extra:'',grmodel:'openai/gpt-oss-120b'};
-for (const [k,d] of Object.entries(fields)) { $(k).value=get('ed_'+k,d); $(k).addEventListener('input',()=>put('ed_'+k,$(k).value)); }
+// Settings are saved in two places on the phone (localStorage + IndexedDB) so the key survives app restarts.
+const idb=(()=>{try{const r=indexedDB.open('ednotes',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');return new Promise(ok=>{r.onsuccess=()=>ok(r.result);r.onerror=()=>ok(null)})}catch{return Promise.resolve(null)}})();
+const idbPut=async(k,v)=>{const db=await idb;if(!db)return;try{db.transaction('kv','readwrite').objectStore('kv').put(v,k)}catch{}};
+const idbAll=async()=>{const db=await idb;if(!db)return{};return new Promise(ok=>{try{const o={},c=db.transaction('kv').objectStore('kv').openCursor();c.onsuccess=()=>{const x=c.result;if(x){o[x.key]=x.value;x.continue()}else ok(o)};c.onerror=()=>ok({})}catch{ok({})}})};
+const save=k=>{put('ed_'+k,$(k).value);idbPut('ed_'+k,$(k).value);keyStatus()};
+function keyStatus(){$('keyst').textContent=$('grkey').value.trim()?'Groq key saved on this phone. Never share a screenshot of this screen.':'Keys are kept only on this phone. Never share a screenshot of this screen.'}
+for (const [k,d] of Object.entries(fields)) { $(k).value=get('ed_'+k,d); $(k).addEventListener('input',()=>save(k)); $(k).addEventListener('change',()=>save(k)); }
+idbAll().then(o=>{for(const k of Object.keys(fields)){const v=o['ed_'+k];if(v&&!get('ed_'+k,'')){$(k).value=v;put('ed_'+k,v)}}for(const k of Object.keys(fields))if($(k).value)idbPut('ed_'+k,$(k).value);keyStatus();if($('grkey').value.trim()&&$('sheet').classList.contains('open'))setb.click()});
+try{navigator.storage?.persist?.()}catch{}
 $('reset').onclick=()=>{$('secs').value=DEF.join('\n');put('ed_secs',$('secs').value)};
 const setb=$('setb');
 const openSet=()=>{if(!$('sheet').classList.contains('open'))setb.click()};
