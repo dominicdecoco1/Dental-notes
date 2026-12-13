@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="E&D notes">
+<meta name="theme-color" content="#0b4f6c">
+<title>E&amp;D notes</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+<div class="top"><h1>E&amp;D notes</h1><button class="ghost" id="setb" aria-expanded="false">Settings</button></div>
+
+<section class="card" id="sheet">
+<p class="lab">Groq API key (free: speech to text and note writer)</p>
+<input type="password" id="grkey" autocomplete="off" placeholder="gsk_...">
+<p class="small">Keys are kept only on this phone. Never share a screenshot of this screen.</p>
+<p class="lab">Template sections, one per line</p>
+<textarea id="secs" rows="10"></textarea>
+<p class="lab">Extra words to listen for (comma separated)</p>
+<input type="text" id="words" placeholder="e.g. Duraphat, Corsodyl, Waterpik">
+<p class="lab">Extra instructions for the note writer</p>
+<input type="text" id="extra" placeholder="e.g. Always note 'risks, benefits, alternatives discussed'">
+<details><summary class="lab" style="cursor:pointer;margin-top:14px">Advanced (optional, paid upgrades)</summary>
+<p class="lab">Note writer model on Groq</p>
+<input type="text" id="grmodel" placeholder="openai/gpt-oss-120b">
+<p class="lab">Deepgram key (live medical speech model, uses free credit)</p>
+<input type="password" id="dgkey" autocomplete="off" placeholder="Leave blank to use Groq">
+<p class="lab">Anthropic key (Claude as note writer, pay as you go)</p>
+<input type="password" id="ankey" autocomplete="off" placeholder="Leave blank to use Groq">
+</details>
+<p class="row"><button class="pill" id="reset">Reset template</button></p>
+</section>
+
+<div class="mic">
+<button id="mic" aria-label="Start listening"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+<span id="micl">Tap to start listening</span>
+</div>
+
+<section class="card">
+<p class="lab"><span>What you said</span><button class="ghost" id="clear">New patient</button></p>
+<textarea id="raw" placeholder="Your words appear here as you talk. You can also type or fix things."></textarea>
+<div id="live"></div>
+</section>
+
+<button id="go" class="main">Make notes</button>
+<div id="status" role="status"></div>
+
+<section class="card">
+<p class="lab"><span>Notes for Plato</span><button class="pill" id="copy" disabled>Copy</button></p>
+<textarea id="out" placeholder="Your E&amp;D note will appear here. Edit before copying if needed."></textarea>
+</section>
+
+<p class="fine">No names, DOBs or NHS numbers. Nothing about patients is saved on this phone.</p>
+</main>
+<script type="module" src="app.js"></script>
+</body>
+</html>

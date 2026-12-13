@@ -1,0 +1,196 @@
+import Anthropic from "https://esm.sh/@anthropic-ai/sdk@1.20.0";
+
+const DEF = ["C/O (complaint)","Medical history","Social history (smoking, alcohol, diet)","Extra-oral exam","Intra-oral soft tissues","Oral hygiene","Periodontal (BPE)","Hard tissues / charting","Radiographs","Diagnosis","Treatment plan","Advice / OHI","Recall","Consent"];
+// Dental words the speech model should listen for.
+const TERMS = ["BPE","caries","amalgam","composite","glass ionomer","mesial","distal","occlusal","buccal","lingual","palatal","incisal","cervical","bitewing","periapical","OPG","gingivitis","periodontitis","recession","furcation","pocketing","calculus","plaque","TMJ","NAD","OHI","interdental","fissure sealant","fluoride varnish","Duraphat","root canal","endodontic","pulpitis","apical periodontitis","crown","onlay","veneer","bridge","implant","denture","extraction","abfraction","attrition","erosion","abrasion","tooth wear","sensitivity","mobility","fracture","overjet","overbite","crossbite","Invisalign","wisdom tooth","pericoronitis","ulcer","leukoplakia","lichen planus","tori","scale and polish","radiograph","grade A","Plato"];
+const GROQ='https://api.groq.com/openai/v1';
+
+const $ = id => document.getElementById(id);
+const raw=$('raw'), out=$('out'), st=$('status'), live=$('live'), mic=$('mic');
+const get=(k,d)=>{try{return localStorage.getItem(k)??d}catch{return d}};
+const put=(k,v)=>{try{localStorage.setItem(k,v)}catch{}};
+const fields={grkey:'',dgkey:'',ankey:'',secs:DEF.join('\n'),words:'',extra:'',grmodel:'openai/gpt-oss-120b'};
+for (const [k,d] of Object.entries(fields)) { $(k).value=get('ed_'+k,d); $(k).addEventListener('input',()=>put('ed_'+k,$(k).value)); }
+$('reset').onclick=()=>{$('secs').value=DEF.join('\n');put('ed_secs',$('secs').value)};
+const setb=$('setb');
+const openSet=()=>{if(!$('sheet').classList.contains('open'))setb.click()};
+setb.onclick=()=>{const o=$('sheet').classList.toggle('open');setb.setAttribute('aria-expanded',o);setb.textContent=o?'Done':'Settings'};
+if(!get('ed_grkey','')) openSet();
+const words=()=>[...TERMS,...$('words').value.split(',').map(s=>s.trim()).filter(Boolean)];
+
+const grow=t=>{t.style.height='auto';t.style.height=t.scrollHeight+'px'};
+[raw,out].forEach(t=>t.addEventListener('input',()=>grow(t)));
+out.addEventListener('input',()=>{$('copy').disabled=!out.value.trim()});
+$('clear').onclick=()=>{raw.value='';out.value='';live.textContent='';$('copy').disabled=true;grow(raw);grow(out);st.textContent='Ready for the next patient.'};
+$('copy').onclick=async()=>{
+  try{await navigator.clipboard.writeText(out.value);st.textContent='Copied. Paste into Plato.'}
+  catch{out.focus();out.select();st.textContent='Text selected: press and hold, then Copy.'}
+};
+
+let on=false, wake=null, pending=0;
+function ui(state){on=state;mic.classList.toggle('on',on);mic.setAttribute('aria-label',on?'Stop listening':'Start listening');$('micl').textContent=on?'Listening… tap to stop':'Tap to start listening'}
+function addText(t){t=t.trim();if(!t)return;raw.value+=(raw.value&&!/\s$/.test(raw.value)?' ':'')+t+' ';grow(raw)}
+async function keepAwake(){try{wake=await navigator.wakeLock?.request('screen')}catch{}}
+function letSleep(){try{wake&&wake.release()}catch{};wake=null}
+mic.onclick=()=>{
+  if(on){ $('dgkey').value.trim()?dgStop():grStop(); return }
+  if($('dgkey').value.trim()) dgStart();
+  else if($('grkey').value.trim()) grStart();
+  else {st.textContent='Add your free Groq key in Settings first.';openSet()}
+};
+
+// ---------- Listening (default, free): record in 30 s chunks -> Groq Whisper large v3 ----------
+let rec=null, recStream=null, chunkTimer=null;
+const CHUNK_MS=30000;
+function whisperPrompt(){
+  // Whisper uses this as spelling context (max ~224 tokens).
+  return 'UK dental check-up dictation using FDI tooth numbers. '+words().join(', ')+'.';
+}
+async function transcribe(blob){
+  if(blob.size<2000)return;
+  pending++;live.textContent='Transcribing…';
+  try{
+    const ext=blob.type.includes('mp4')?'m4a':blob.type.includes('ogg')?'ogg':'webm';
+    const fd=new FormData();
+    fd.append('file',blob,'chunk.'+ext);
+    fd.append('model','whisper-large-v3');
+    fd.append('language','en');
+    fd.append('temperature','0');
+    fd.append('prompt',whisperPrompt().slice(0,850));
+    const r=await fetch(GROQ+'/audio/transcriptions',{method:'POST',headers:{Authorization:'Bearer '+$('grkey').value.trim()},body:fd});
+    if(!r.ok)throw new Error(r.status===401?'Groq key not accepted. Check Settings.':r.status===429?'Free limit reached for now, try again shortly.':'Transcription error '+r.status);
+    addText((await r.json()).text||'');
+  }catch(e){st.textContent=e.message||'Could not reach Groq.'}
+  finally{pending--;if(!pending)live.textContent=''}
+}
+function newRecorder(){
+  const type=['audio/mp4','audio/webm;codecs=opus','audio/webm'].find(t=>window.MediaRecorder&&MediaRecorder.isTypeSupported(t));
+  const r=new MediaRecorder(recStream,type?{mimeType:type}:undefined);
+  const parts=[];
+  r.ondataavailable=e=>{if(e.data&&e.data.size)parts.push(e.data)};
+  r.onstop=()=>transcribe(new Blob(parts,{type:r.mimeType||type||'audio/mp4'}));
+  r.start();
+  return r;
+}
+async function grStart(){
+  try{recStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,channelCount:1}})}
+  catch{st.textContent='Microphone not allowed. Check Settings > Safari > Microphone.';return}
+  rec=newRecorder();
+  // Each 30 s, close the current chunk and start a new one so text appears as you go.
+  chunkTimer=setInterval(()=>{if(rec&&rec.state==='recording'){rec.stop();rec=newRecorder()}},CHUNK_MS);
+  await keepAwake();ui(true);st.textContent='';
+}
+function grStop(){
+  clearInterval(chunkTimer);
+  if(rec&&rec.state==='recording')rec.stop();
+  rec=null;
+  setTimeout(()=>{recStream&&recStream.getTracks().forEach(t=>t.stop());recStream=null},300);
+  letSleep();ui(false);
+}
+
+// ---------- Listening (optional): Deepgram Nova-3 Medical, live, if a Deepgram key is set ----------
+let ws=null, ctx=null, stream=null, node=null, keep=null;
+const WORKLET=`class P extends AudioWorkletProcessor{process(i){const c=i[0]&&i[0][0];if(c){const b=new Int16Array(c.length);for(let n=0;n<c.length;n++){const s=Math.max(-1,Math.min(1,c[n]));b[n]=s<0?s*32768:s*32767}this.port.postMessage(b.buffer,[b.buffer])}return true}}registerProcessor('pcm',P)`;
+
+async function dgStart(){
+  const key=$('dgkey').value.trim();
+  try{
+    ctx=new (window.AudioContext||window.webkitAudioContext)();
+    await ctx.resume();
+    stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,channelCount:1}});
+  }catch(e){st.textContent='Microphone not allowed. Check Settings > Safari > Microphone.';dgStop();return}
+  const p=new URLSearchParams({model:'nova-3-medical',language:'en',smart_format:'true',punctuate:'true',interim_results:'true',endpointing:'400',encoding:'linear16',sample_rate:String(ctx.sampleRate),channels:'1'});
+  words().forEach(w=>p.append('keyterm',w));
+  ws=new WebSocket(`wss://api.deepgram.com/v1/listen?${p}`,['token',key]);
+  ws.binaryType='arraybuffer';
+  ws.onopen=async()=>{
+    const url=URL.createObjectURL(new Blob([WORKLET],{type:'application/javascript'}));
+    await ctx.audioWorklet.addModule(url);
+    const src=ctx.createMediaStreamSource(stream);
+    node=new AudioWorkletNode(ctx,'pcm');
+    node.port.onmessage=e=>{if(ws&&ws.readyState===1)ws.send(e.data)};
+    src.connect(node);
+    keep=setInterval(()=>{if(ws&&ws.readyState===1)ws.send(JSON.stringify({type:'KeepAlive'}))},8000);
+    await keepAwake();
+    ui(true);st.textContent='';
+  };
+  ws.onmessage=e=>{
+    let m;try{m=JSON.parse(e.data)}catch{return}
+    if(m.type!=='Results')return;
+    const t=m.channel?.alternatives?.[0]?.transcript||'';
+    if(m.is_final){addText(t);live.textContent=''}else live.textContent=t;
+  };
+  ws.onerror=()=>{st.textContent='Could not reach Deepgram. Check your key and internet.'};
+  ws.onclose=e=>{if(on&&e.code!==1000)st.textContent='Listening stopped ('+(e.reason||'connection closed')+').';stop()};
+}
+function dgStop(){
+  if(ws&&ws.readyState===1){try{ws.send(JSON.stringify({type:'CloseStream'}))}catch{}}
+  const w=ws;ws=null;setTimeout(()=>{try{w&&w.close()}catch{}},1500);
+  clearInterval(keep);
+  try{node&&node.disconnect()}catch{}
+  stream&&stream.getTracks().forEach(t=>t.stop());
+  try{ctx&&ctx.close()}catch{}
+  letSleep();
+  node=stream=ctx=null;ui(false);
+}
+
+// ---------- Note writer: Claude ----------
+function prompt(text){
+  const list=$('secs').value.split('\n').map(s=>s.trim()).filter(Boolean);
+  const extra=$('extra').value.trim();
+  return `You are an experienced UK dental nurse writing an Exam & Diagnosis (E&D) clinical note for a dentist, from their dictation during a check-up. The note will be pasted into Plato dental software as plain text.
+
+Rules:
+- Use ONLY these section headings, in this order, in capitals on their own line:
+${list.map(s=>'  '+s.toUpperCase()).join('\n')}
+- Include a section only if the dictation mentions it. Never invent findings, values or treatment.
+- Under each heading, short concise bullet points starting with "- ". Clinical shorthand is fine (NAD, MOD, DO, BW, OPG, OHI, S&P, PA, LA).
+- Teeth use FDI two-digit notation (e.g. 16, 36, 46). Convert spoken forms like "lower left six" to 36, "upper right seven" to 17, "LL6" to 36. Primary teeth use 51-85.
+- BPE as two rows of three, upper then lower, e.g. "BPE: 2 1 2 / 2 2 2". Keep * for furcation.
+- The dictation is a speech-to-text transcript and may contain misheard words, filler, repeats and self-corrections ("no wait, the 47"). Interpret it as the dentist meant it.
+- Remove names, dates of birth, addresses or other patient identifiers if any were said.
+- After the note, if anything usually expected in a UK check-up is missing (medical history, BPE, soft tissue/oral cancer screen, radiograph justification and grade, recall interval), add a final heading "CHECK BEFORE SAVING" with one bullet per missing item. Otherwise leave it out.
+- No markdown (no **, no #). Output the note only, nothing before or after.${extra?'\n- Also: '+extra:''}
+
+Dictation:
+"""
+${text}
+"""`;
+}
+
+const go=$('go');
+go.onclick=async()=>{
+  const text=(raw.value+' '+live.textContent).trim();
+  if(!text){st.textContent='Dictate or type something first.';return}
+  const apiKey=$('ankey').value.trim(), grKey=$('grkey').value.trim();
+  if(!apiKey&&!grKey){st.textContent='Add your free Groq key in Settings first.';openSet();return}
+  go.disabled=true;st.textContent='Writing notes…';out.value='';
+  try{
+    if(!apiKey){ await groqNotes(grKey,text); return }
+    const client=new Anthropic({apiKey,dangerouslyAllowBrowser:true});
+    const msg=await client.beta.messages.create({
+      model:'claude-opus-5-5',
+      max_tokens:16000,
+      output_config:{effort:'low'},
+      betas:['server-side-fallback-2026-07-01'],
+      fallbacks:'default',
+      messages:[{role:'user',content:prompt(text)}],
+    });
+    if(msg.stop_reason==='refusal'){st.textContent='The note writer declined this one. Try rewording.';return}
+    out.value=msg.content.filter(b=>b.type==='text').map(b=>b.text).join('').trim();
+    grow(out);$('copy').disabled=!out.value;st.textContent='Done. Check it, edit if needed, then Copy.';
+  }catch(e){
+    const s=e?.status;
+    st.textContent=s===401?'Anthropic key not accepted. Check it in Settings.':s===429?'Busy, wait a minute and try again.':s===400&&/credit/i.test(e.message)?'Your Anthropic account needs credit.':'Something went wrong: '+(e?.message||'unknown error');
+  }finally{go.disabled=false}
+};
+
+// Free note writer: an open model on Groq's free tier.
+async function groqNotes(key,text){
+  const r=await fetch(GROQ+'/chat/completions',{method:'POST',headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},
+    body:JSON.stringify({model:$('grmodel').value.trim()||'openai/gpt-oss-120b',temperature:0.2,max_completion_tokens:4000,messages:[{role:'user',content:prompt(text)}]})});
+  if(!r.ok){const t=await r.text();throw new Error(r.status===401?'Groq key not accepted. Check Settings.':r.status===429?'Free limit reached for now, try again in a minute.':'Note writer error '+r.status+': '+t.slice(0,160))}
+  const j=await r.json();
+  out.value=(j.choices?.[0]?.message?.content||'').replace(/\*\*/g,'').trim();
+  grow(out);$('copy').disabled=!out.value;st.textContent='Done. Check it, edit if needed, then Copy.';
+}
