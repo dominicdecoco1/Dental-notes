@@ -26,3 +26,5 @@ button:focus-visible,textarea:focus-visible,input:focus-visible{outline:3px soli
 .small{font-size:13px;color:var(--muted);margin:6px 0 0}
 .row{margin:14px 0 0}
 @media(prefers-reduced-motion:no-preference){#mic.on{animation:p 1.4s infinite}@keyframes p{50%{box-shadow:0 0 0 18px rgba(11,79,108,.08)}}}
+button.next{width:100%;min-height:52px;border:2px solid var(--pri2);border-radius:14px;background:transparent;color:var(--pri2);font:600 17px Inter,sans-serif;cursor:pointer;margin-top:4px}
+button.next.warn{border-color:var(--acc);color:var(--acc)}

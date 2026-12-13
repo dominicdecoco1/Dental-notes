@@ -29,9 +29,20 @@ const words=()=>[...TERMS,...$('words').value.split(',').map(s=>s.trim()).filter
 const grow=t=>{t.style.height='auto';t.style.height=t.scrollHeight+'px'};
 [raw,out].forEach(t=>t.addEventListener('input',()=>grow(t)));
 out.addEventListener('input',()=>{$('copy').disabled=!out.value.trim()});
-$('clear').onclick=()=>{raw.value='';out.value='';live.textContent='';$('copy').disabled=true;grow(raw);grow(out);st.textContent='Ready for the next patient.'};
+// Next patient: clears everything. If the note hasn't been copied yet, asks for a second tap.
+let copied=false, armed=null;
+const clr=$('clear');
+function resetClear(){clearTimeout(armed);armed=null;clr.classList.remove('warn');clr.textContent='Next patient'}
+clr.onclick=()=>{
+  if(on){st.textContent='Stop the mic first.';return}
+  if(out.value.trim()&&!copied&&!armed){clr.classList.add('warn');clr.textContent='Note not copied yet. Tap again to clear';armed=setTimeout(resetClear,4000);return}
+  resetClear();
+  raw.value='';out.value='';live.textContent='';copied=false;$('copy').disabled=true;grow(raw);grow(out);
+  st.textContent='Cleared. Ready for the next patient.';window.scrollTo({top:0,behavior:'smooth'});
+};
+out.addEventListener('input',()=>{copied=false});
 $('copy').onclick=async()=>{
-  try{await navigator.clipboard.writeText(out.value);st.textContent='Copied. Paste into Plato.'}
+  try{await navigator.clipboard.writeText(out.value);copied=true;st.textContent='Copied. Paste into Plato, then tap Next patient.'}
   catch{out.focus();out.select();st.textContent='Text selected: press and hold, then Copy.'}
 };
 
@@ -195,7 +206,7 @@ let usedText='';
 const go=$('go');
 const syncGo=()=>{go.textContent=out.value.trim()?'Update notes':'Make notes'};
 out.addEventListener('input',syncGo);
-$('clear').addEventListener('click',()=>{usedText='';syncGo()});
+$('clear').addEventListener('click',()=>{if(!raw.value){usedText=''};syncGo()});
 
 go.onclick=async()=>{
   const all=(raw.value+' '+live.textContent).trim();
@@ -210,7 +221,7 @@ go.onclick=async()=>{
   try{
     const result=apiKey?await claudeWrite(apiKey,p):await groqWrite(grKey,p);
     if(!result){st.textContent='No note came back. Try again.';return}
-    out.value=result;usedText=all;grow(out);$('copy').disabled=false;syncGo();
+    out.value=result;usedText=all;copied=false;grow(out);$('copy').disabled=false;syncGo();
     st.textContent=merge?'Added to your note. Check it, then Copy.':'Done. Check it, edit if needed, then Copy.';
   }catch(e){
     const s=e?.status;
