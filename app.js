@@ -3,6 +3,7 @@ import { TEMPLATES, LA_DEFAULT } from "./templates.js";
 import { pickRules, rulesBlock } from "./knowledge.js";
 import { RX, TAGS, LINKS, SRC_LINKS, indicationFor } from "./prescribing.js";
 import { DISEASES } from "./diseases.js";
+import { REFS } from "./refs.js";
 
 // Dental words the speech model should listen for.
 const TERMS = ["BPE","caries","amalgam","composite","glass ionomer","mesial","distal","occlusal","buccal","lingual","palatal","incisal","cervical","bitewing","periapical","OPG","gingivitis","periodontitis","recession","furcation","pocketing","calculus","plaque","TMJ","NAD","OHI","interdental","fissure sealant","fluoride varnish","Duraphat","root canal","endodontic","pulpitis","apical periodontitis","crown","onlay","veneer","bridge","implant","denture","extraction","abfraction","attrition","erosion","abrasion","tooth wear","sensitivity","mobility","fracture","overjet","overbite","crossbite","Invisalign","wisdom tooth","pericoronitis","ulcer","leukoplakia","lichen planus","tori","scale and polish","radiograph","grade A","Plato","Augmentin","Ponstan","Arcoxia","Celebrex","Panadol","Brufen","Difflam","Septanest"];
@@ -487,7 +488,7 @@ const esc=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'
 const tagsFor=d=>TAGS.filter(([re])=>re.test(d)).map(([,w])=>w).join(' ');
 function hl(t,words){let h=linkify(esc(t));for(const w of words){if(w.length<2)continue;h=h.split(/(<[^>]+>)/).map(x=>x.startsWith('<')?x:x.replace(new RegExp('('+w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+')','gi'),'<mark>$1</mark>')).join('')}return h}
 // "(CDSS)", "(HealthHub NSAIDs)" etc. become coloured links to the source.
-function linkify(h){return h.replace(/\(([^()]{2,40})\)/g,(m,k)=>LINKS[k]?`<a class="src" href="${LINKS[k]}" target="_blank" rel="noopener">${k.replace(/ (NSAIDs|metronidazole)$/,'')}</a>`:m)}
+function linkify(h){const a=k=>`<a class="src" href="${LINKS[k]}" target="_blank" rel="noopener">${k.replace(/ (NSAIDs|metronidazole)$/,'')}</a>`;return h.replace(/\(([^()]{2,60})\)/g,(m,k)=>{const ks=k.split(/;\s*/);return ks.every(x=>LINKS[x])?ks.map(a).join(' '):m})}
 function showRx(){
   const r=RX[$('region').value==='sg'?'sg':'uk'];
   const q=$('rxq').value.trim().toLowerCase(), words=q.split(/\s+/).filter(Boolean);
@@ -535,6 +536,28 @@ $('dzb').onclick=()=>{closeMenu();$('dzq').value='';showDz();$('dzsheet').hidden
 $('dzclose').onclick=()=>{$('dzsheet').hidden=true};
 $('dzq').addEventListener('input',showDz);
 $('region').addEventListener('change',()=>{if(!$('dzsheet').hidden)showDz()});
+// MRONJ and Dental trauma tabs: searchable topics, text shown for the current region.
+let refKey='mronj';
+function showRef(){
+  const R=REFS[refKey], reg=$('region').value==='sg'?'sg':'uk';
+  const q=$('refq').value.trim().toLowerCase(), words=q.split(/\s+/).filter(Boolean);
+  const pick=t=>typeof t==='object'?(t[reg]||''):t;
+  const items=R.items.filter(it=>!it.region||it.region===reg).map(it=>({...it,parts:it.parts.map(([l,t])=>[l,pick(t)]).filter(([,t])=>t)}));
+  const txt=it=>[it.name,it.group,it.tags,...it.parts.flat()].join(' ').toLowerCase();
+  const list=items.filter(it=>words.every(w=>txt(it).includes(w)));
+  $('reftitle').textContent=R.title; $('refhint').textContent=R.hint;
+  let grp='';
+  $('refbody').innerHTML=list.length?list.map(it=>{const h=it.group!==grp?`<h3 class="rxh">${esc(it.group)}</h3>`:'';grp=it.group;
+    return h+`<details class="dz"${words.length&&list.length<=3?' open':''}><summary><b>${hl(it.name,words)}</b></summary>${it.parts.map(([l,t])=>`<p><span class="dzl">${esc(l)}</span>${hl(t,words)}</p>`).join('')}</details>`}).join('')
+    :`<p class="rxnote" style="margin-top:14px">Nothing matches "${esc(q)}".</p>`;
+  $('refsrc').innerHTML='Sources: '+hl(R.src[reg],[]);
+}
+function openRef(k){closeMenu();refKey=k;$('refq').value='';$('refq').placeholder=k==='mronj'?'Search: denosumab, extraction, holiday…':'Search: avulsion, splint, intrusion…';showRef();$('refsheet').hidden=false;$('refsheet').scrollIntoView({behavior:'smooth'})}
+$('mronjb').onclick=()=>openRef('mronj');
+$('traumab').onclick=()=>openRef('trauma');
+$('refclose').onclick=()=>{$('refsheet').hidden=true};
+$('refq').addEventListener('input',showRef);
+$('region').addEventListener('change',()=>{if(!$('refsheet').hidden)showRef()});
 $('typeit').onclick=()=>{closeMenu();typing=true;refresh();$('said').open=true;raw.focus()};
 function refresh(){
   const hasNote=!!out.value.trim(), hasRaw=!!raw.value.trim();
@@ -553,7 +576,7 @@ refresh();
 
 // ---------- Updates ----------
 // The home-screen app can keep an old copy. On open, check version.json (never cached) and reload once if newer.
-const APP_VERSION='24';
+const APP_VERSION='25';
 if($('ver'))$('ver').textContent='Version '+APP_VERSION;
 fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{
   if(v&&v.version&&v.version!==APP_VERSION&&sessionStorage.getItem('reloadedFor')!==v.version){

@@ -113,6 +113,11 @@ export const LINKS = {
  'SDCEP 2026': 'https://www.antibioticprophylaxis.sdcep.org.uk/',
  'NICE CG64': 'https://www.nice.org.uk/guidance/cg64',
  'BNFc': 'https://bnfc.nice.org.uk/drugs/amoxicillin/',
+ 'SDCEP MRONJ': 'https://www.sdcep.org.uk/published-guidance/medication-related-osteonecrosis-of-the-jaw/',
+ 'SMJ 2018': 'https://pmc.ncbi.nlm.nih.gov/articles/PMC6119741',
+ 'TTSH': 'https://www.nhghealth.com.sg/find-care/HealthLibrary/dental-advice-for-patients-on-antiresorptive-medications-tan-tock-seng-hospital',
+ 'IADT 2020': 'https://iadt-dentaltrauma.org/for-professionals.html',
+ 'NDCS': 'https://www.ndcs.com.sg/symptoms-treatments/dental-trauma-in-children',
 };
 // Links for the sources line at the bottom of each table.
 export const SRC_LINKS = {

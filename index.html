@@ -15,7 +15,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=4">
 <link rel="icon" type="image/png" href="icon-512.png">
-<link rel="stylesheet" href="style.css?v=24">
+<link rel="stylesheet" href="style.css?v=25">
 </head>
 <body>
 <main>
@@ -24,6 +24,8 @@
 <div class="menu" id="menu" hidden>
 <button id="rxb">Prescribing</button>
 <button id="dzb">Oral diseases</button>
+<button id="mronjb">MRONJ</button>
+<button id="traumab">Dental trauma</button>
 <hr class="menusep">
 <button id="paste">Paste from Watch</button>
 <button id="typeit">Type instead</button>
@@ -38,6 +40,13 @@
 <p class="small" id="rxsrc"></p>
 </section>
 
+<section class="card" id="refsheet" hidden>
+<p class="lab"><span id="reftitle">MRONJ</span><button class="pill" id="refclose">Close</button></p>
+<input type="search" id="refq" autocomplete="off" aria-label="Search">
+<p class="small" id="refhint"></p>
+<div id="refbody"></div>
+<p class="small" id="refsrc"></p>
+</section>
 <section class="card" id="dzsheet" hidden>
 <p class="lab"><span>Common oral diseases</span><button class="pill" id="dzclose">Close</button></p>
 <input type="search" id="dzq" placeholder="Search: herpes, white patch, denture…" autocomplete="off" aria-label="Search oral diseases">
@@ -97,6 +106,6 @@
 
 <p class="fine" id="fine">No names, DOBs or NHS numbers. Nothing about patients is saved on this phone.</p>
 </main>
-<script type="module" src="app.js?v=24"></script>
+<script type="module" src="app.js?v=25"></script>
 </body>
 </html>
