@@ -15,7 +15,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=4">
 <link rel="icon" type="image/png" href="icon-512.png">
-<link rel="stylesheet" href="style.css?v=14">
+<link rel="stylesheet" href="style.css?v=15">
 </head>
 <body>
 <main>
@@ -24,8 +24,16 @@
 <div class="menu" id="menu" hidden>
 <button id="paste">Paste from Watch</button>
 <button id="typeit">Type instead</button>
+<button id="rxb">Prescribing</button>
 <button id="setb" aria-expanded="false">Settings</button>
 </div></div></div>
+
+<section class="card" id="rxsheet" hidden>
+<p class="lab"><span id="rxtitle">Prescribing</span><button class="pill" id="rxclose">Close</button></p>
+<p class="small" style="margin-top:0">Tap a prescription to copy it.</p>
+<div id="rxbody"></div>
+<p class="small" id="rxsrc"></p>
+</section>
 
 <section class="card" id="sheet">
 <p class="lab">Groq API key (free: speech to text and note writer)</p>
@@ -78,6 +86,6 @@
 
 <p class="fine" id="fine">No names, DOBs or NHS numbers. Nothing about patients is saved on this phone.</p>
 </main>
-<script type="module" src="app.js?v=14"></script>
+<script type="module" src="app.js?v=15"></script>
 </body>
 </html>

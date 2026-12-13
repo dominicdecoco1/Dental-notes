@@ -1,0 +1,84 @@
+// Prescribing quick reference shown from the ⋯ menu. One table per region.
+// Each row: [drug (brand), prescription line as it goes in the note, cautions].
+// Adult doses unless stated. Last reviewed Dec 2026. Always check the current product insert / formulary.
+
+export const RX = {
+ sg: {
+  title: 'Singapore prescribing (adults)',
+  src: 'Choice, indications and duration: CDSS/AMS "Use of Antibiotics in Dentistry" (Dec 2024), which adopts AHA 2021 for endocarditis. Doses: HSA-registered product information / Singapore National Drug Formulary (ndf.gov.sg). Cautions: HealthHub medication leaflets. SDC: label "For dental treatment only" and explain purpose, contraindications and side effects.',
+  groups: [
+   {name:'Antibiotics', note:'Only with systemic signs (fever, malaise, spreading cellulitis, trismus, dysphagia, lymph nodes) or when drainage is not possible. Remove the cause first. 3-7 days, review at day 2-3. Not for pulpitis, localised abscess without systemic signs, dry socket or routine XLA.', rows:[
+    ['Amoxicillin 500mg caps','1 TDS x 5/7 (15)','First choice (CDSS). Check penicillin allergy. Severe: 1g TDS.'],
+    ['Co-amoxiclav (Augmentin) 625mg tabs','1 TDS x 5/7 (15)','Penicillin. Augmentin 1g BD also licensed. Diarrhoea, liver caution.'],
+    ['Metronidazole (Flagyl) 400mg tabs','1 TDS x 5/7 (15)','Add to amoxicillin for spreading infection, or alone for pericoronitis/necrotising gingivitis. No alcohol during and 3 days after. Interacts with warfarin.'],
+    ['Cephalexin (Keflex) 500mg caps','1 QDS x 5/7 (20)','Penicillin allergy WITHOUT anaphylaxis, angioedema or urticaria (CDSS).'],
+    ['Azithromycin (Zithromax) 500mg tabs','1 OD x 3/7 (3)','When penicillins and cephalosporins both contraindicated (CDSS). QT caution.'],
+    ['Clarithromycin (Klacid) 250mg tabs','1 BD x 7/7 (14)','Alternative macrolide. Not with statins or warfarin. QT caution.'],
+    ['Doxycycline 100mg caps','2 stat, then 1 OD x 5/7 (7)','Multiple allergies. Not in pregnancy; children only short courses (CDSS). Take upright with water.'],
+    ['Clindamycin 150mg caps','2 QDS x 5/7 (40)','Severe infection with allergy only. C. difficile diarrhoea risk. Avoid in children (CDSS).'],
+   ]},
+   {name:'Endocarditis prophylaxis', note:'Highest-risk cardiac patients only (prosthetic/repaired valve, previous IE, certain congenital heart disease) for procedures manipulating gingiva or periapex or perforating mucosa. Single dose 30-60 min before (CDSS 2024 / AHA 2021).', rows:[
+    ['Amoxicillin 500mg caps','4 caps (2g) stat, 30-60 min pre-op (4)','Child 50mg/kg.'],
+    ['Cephalexin 500mg caps','4 caps (2g) stat (4)','Penicillin allergy without anaphylaxis/angioedema/urticaria. Child 50mg/kg.'],
+    ['Azithromycin or clarithromycin 500mg','1 tab (500mg) stat (1)','Penicillin allergy. Child 15mg/kg.'],
+    ['Doxycycline 100mg','1 cap (100mg) stat (1)','Penicillin allergy. Not in pregnancy.'],
+   ]},
+   {name:'Painkillers', note:'NSAID cautions (HealthHub): stomach ulcer/bleeding, asthma, kidney or heart disease, stroke, blood thinners, ACE inhibitors/ARBs, diuretics, oral steroids, pregnancy.', rows:[
+    ['Paracetamol (Panadol) 500mg tabs','2 QDS PRN x 5/7 (40)','Max 4g/day. Liver disease, heavy alcohol: lower dose. No other paracetamol products.'],
+    ['Ibuprofen (Brufen/Nurofen) 400mg tabs','1 TDS after food x 5/7 (15)','Up to QDS, max 2.4g/day. Best combined with paracetamol after XLA.'],
+    ['Mefenamic acid (Ponstan) 500mg tabs','1 TDS after food x 5/7 (15)','Max 7 days. NSAID cautions.'],
+    ['Etoricoxib (Arcoxia) 90mg tabs','1 OD x 5/7 (5)','Acute pain max 8 days. Not with uncontrolled high BP, heart disease or stroke.'],
+    ['Celecoxib (Celebrex) 200mg caps','2 stat, then 1 BD x 5/7 (12)','Not with sulfonamide allergy or heart disease. Max 400mg/day after day 1.'],
+    ['Naproxen sodium (Synflex) 275mg tabs','2 stat, then 1 TDS after food x 5/7 (17)','Max 1375mg/day. NSAID cautions.'],
+   ]},
+   {name:'Mouthwashes and topicals', rows:[
+    ['Chlorhexidine 0.12% mouthwash (e.g. Oradex)','15ml rinse 1 min BD x 7/7 (1 bottle)','Stains, alters taste. 30 min apart from toothpaste. Rare allergy.'],
+    ['Benzydamine 0.15% (Difflam) rinse','15ml rinse every 1.5-3h PRN x 7/7 (1 bottle)','Stinging: dilute with water. Max 7 days.'],
+    ['Triamcinolone 0.1% oral paste (Kenalog in Orabase / Oracort)','Thin layer BD-TDS after meals and at night (1 tube)','Ulcers/lichen planus. Not for infected lesions. Can cause candida.'],
+   ]},
+   {name:'Antifungals and antivirals', rows:[
+    ['Nystatin 100,000 units/ml suspension','1ml QDS after food x 7/7 (30ml)','Hold in mouth, remove dentures. Continue 48h after healing.'],
+    ['Miconazole 2% oral gel (Daktarin)','2.5ml QDS after food x 7/7 (1 tube)','Continue 7 days after healing. NOT with warfarin or statins.'],
+    ['Fluconazole 50mg caps','1 OD x 7/7 (7)','Up to 14 days. Not with warfarin or statins.'],
+    ['Aciclovir 200mg tabs','1 five times daily x 5/7 (25)','Severe herpes or immunocompromised.'],
+    ['Aciclovir 5% cream','Apply 5 times daily x 5/7 (2g tube)','Cold sores, start at tingle.'],
+   ]},
+  ],
+ },
+ uk: {
+  title: 'UK prescribing (adults)',
+  src: 'SDCEP Drug Prescribing for Dentistry 3rd ed (2016, updated 2021) and sdcepdentalprescribing.nhs.scot; SDCEP Antibiotic Prophylaxis against Infective Endocarditis 2nd ed (2026); NICE CG64; Delivering Better Oral Health (2021); BNF. Check the BNF for current details.',
+  groups: [
+   {name:'Antibiotics', note:'Only for spreading infection or systemic signs, or when drainage is not possible. Local measures first. Review at day 3. Not for pulpitis or dry socket.', rows:[
+    ['Phenoxymethylpenicillin 250mg tabs','2 tabs (500mg) QDS x 5/7 (40)','First line. Severe: 1g QDS.'],
+    ['Amoxicillin 500mg caps','1 TDS x 5/7 (15)','If QDS dosing is a problem. Severe: 1g TDS.'],
+    ['Metronidazole 400mg tabs','1 TDS x 5/7 (15)','Penicillin allergy, or added for spreading infection. Pericoronitis/necrotising gingivitis: x 3/7 (9). No alcohol. Not with warfarin.'],
+    ['Clarithromycin 250mg tabs','1 BD x 7/7 (14)','Penicillin allergy, severe. Not with warfarin or statins.'],
+    ['Clindamycin 150mg caps','1 QDS x 5/7 (20)','Severe or non-responding only. C. difficile risk.'],
+   ]},
+   {name:'Endocarditis prophylaxis', note:'Not routine (NICE CG64). High-risk patients for extractions, oral surgery, I&D, perio/endo surgery, implants, after shared decision. 30-60 min before (SDCEP 2026).', rows:[
+    ['Amoxicillin 500mg caps','4 caps (2g) stat (4), or 3g sachet','Child 50mg/kg, max 2g.'],
+    ['Clarithromycin or azithromycin 500mg','1 tab stat (1)','Penicillin allergy. Child 15mg/kg. Clindamycin no longer advised.'],
+   ]},
+   {name:'Painkillers', rows:[
+    ['Ibuprofen 400mg tabs','1 QDS after food x 5/7 (20)','Max 2.4g/day. NSAID cautions: GI, renal, asthma, anticoagulants, pregnancy.'],
+    ['Paracetamol 500mg tabs','2 QDS x 5/7 (40)','Max 4g/day. Best combined with ibuprofen after XLA.'],
+    ['Diclofenac 50mg tabs','1 TDS x 5/7 (15)','Max 150mg/day. NSAID cautions, CV risk.'],
+   ]},
+   {name:'Mouthwashes, topicals and fluoride', rows:[
+    ['Chlorhexidine 0.2% mouthwash','10ml rinse 1 min BD (300ml)','Stains. 30 min apart from toothpaste.'],
+    ['Benzydamine 0.15% rinse or spray','15ml every 1.5-3h PRN, max 7 days (300ml)','Dilute if it stings.'],
+    ['Sodium fluoride 2800ppm toothpaste (Duraphat 2800)','Brush BD, spit don’t rinse (75ml)','High caries risk, age 10+.'],
+    ['Sodium fluoride 5000ppm toothpaste (Duraphat 5000)','Brush TDS, spit don’t rinse (51g)','High caries risk, age 16+.'],
+   ]},
+   {name:'Antifungals and antivirals', rows:[
+    ['Fluconazole 50mg caps','1 OD x 7/7 (7)','Up to 14 days. Not with warfarin or statins.'],
+    ['Miconazole 20mg/g oral gel','Pea-sized amount QDS after food (80g)','Continue 7 days after healing. Not with warfarin or statins.'],
+    ['Nystatin 100,000 units/ml','1ml QDS after food x 7/7 (30ml)','Continue 48h after healing.'],
+    ['Miconazole 2% cream','Apply BD (20g)','Angular cheilitis. Continue 10 days after healing.'],
+    ['Aciclovir 200mg tabs','1 five times daily x 5/7 (25)','Severe or immunocompromised.'],
+    ['Aciclovir 5% cream','Apply 5 times daily x 5/7 (2g)','Cold sores.'],
+   ]},
+  ],
+ },
+};

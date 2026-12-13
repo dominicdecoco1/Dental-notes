@@ -1,6 +1,7 @@
 import Anthropic from "https://esm.sh/@anthropic-ai/sdk@1.20.0";
 import { TEMPLATES, LA_DEFAULT } from "./templates.js";
 import { pickRules, rulesBlock } from "./knowledge.js";
+import { RX } from "./prescribing.js";
 
 // Dental words the speech model should listen for.
 const TERMS = ["BPE","caries","amalgam","composite","glass ionomer","mesial","distal","occlusal","buccal","lingual","palatal","incisal","cervical","bitewing","periapical","OPG","gingivitis","periodontitis","recession","furcation","pocketing","calculus","plaque","TMJ","NAD","OHI","interdental","fissure sealant","fluoride varnish","Duraphat","root canal","endodontic","pulpitis","apical periodontitis","crown","onlay","veneer","bridge","implant","denture","extraction","abfraction","attrition","erosion","abrasion","tooth wear","sensitivity","mobility","fracture","overjet","overbite","crossbite","Invisalign","wisdom tooth","pericoronitis","ulcer","leukoplakia","lichen planus","tori","scale and polish","radiograph","grade A","Plato","Augmentin","Ponstan","Arcoxia","Celebrex","Panadol","Brufen","Difflam","Septanest"];
@@ -479,6 +480,19 @@ menub.onclick=e=>{e.stopPropagation();const o=menu.hidden;menu.hidden=!o;menub.s
 document.addEventListener('click',e=>{if(!menu.hidden&&!menu.contains(e.target))closeMenu()});
 setb.addEventListener('click',closeMenu);
 $('setdone').onclick=()=>{if($('sheet').classList.contains('open'))setb.click()};
+// Prescribing tab: table for the current region. Tapping a prescription copies an Rx line.
+const esc=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+function showRx(){
+  const r=RX[$('region').value==='sg'?'sg':'uk'];
+  $('rxtitle').textContent=r.title;
+  $('rxsrc').textContent='Sources: '+r.src;
+  $('rxbody').innerHTML=r.groups.map(g=>`<h3 class="rxh">${esc(g.name)}</h3>${g.note?`<p class="rxnote">${esc(g.note)}</p>`:''}<table class="rxt"><thead><tr><th>Drug</th><th>Prescription</th></tr></thead><tbody>${g.rows.map(([d,x,c])=>`<tr><td><b>${esc(d)}</b><span class="rxc">${esc(c)}</span></td><td><button class="rxcopy" data-rx="${esc('Rx: '+d+', '+x)}">${esc(x)}</button></td></tr>`).join('')}</tbody></table>`).join('');
+  $('rxsheet').hidden=false;$('rxsheet').scrollIntoView({behavior:'smooth'});
+}
+$('rxb').onclick=()=>{closeMenu();showRx()};
+$('rxclose').onclick=()=>{$('rxsheet').hidden=true};
+$('rxbody').addEventListener('click',async e=>{const b=e.target.closest('.rxcopy');if(!b)return;try{await navigator.clipboard.writeText(b.dataset.rx);st.textContent='Copied: '+b.dataset.rx}catch{st.textContent=b.dataset.rx}});
+$('region').addEventListener('change',()=>{if(!$('rxsheet').hidden)showRx()});
 $('typeit').onclick=()=>{closeMenu();typing=true;refresh();$('said').open=true;raw.focus()};
 function refresh(){
   const hasNote=!!out.value.trim(), hasRaw=!!raw.value.trim();
@@ -497,7 +511,7 @@ refresh();
 
 // ---------- Updates ----------
 // The home-screen app can keep an old copy. On open, check version.json (never cached) and reload once if newer.
-const APP_VERSION='14';
+const APP_VERSION='15';
 if($('ver'))$('ver').textContent='Version '+APP_VERSION;
 fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{
   if(v&&v.version&&v.version!==APP_VERSION&&sessionStorage.getItem('reloadedFor')!==v.version){
