@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=4">
 <link rel="icon" type="image/png" href="icon-512.png">
-<link rel="stylesheet" href="style.css?v=9">
+<link rel="stylesheet" href="style.css?v=10">
 </head>
 <body>
 <main>
@@ -59,9 +59,9 @@
 <textarea id="out" placeholder="Your dental note will appear here. Edit before copying if needed."></textarea>
 </section>
 <section class="card checks" id="checks" hidden>
-<p class="lab"><span>Guideline checks (not copied)</span></p>
-<ul id="checklist"></ul>
-<p class="small">Reminders from dental guidelines for your region. Your clinical judgement comes first.</p>
+<p class="lab"><span>Reminders (not copied)</span></p>
+<div id="remwrap"><p class="small">Not asked or not recorded. Add them by recording again, or ignore.</p><ul id="remlist"></ul></div>
+<div id="chkwrap"><p class="small">Guideline checks for your region. Your clinical judgement comes first.</p><ul id="checklist"></ul></div>
 </section>
 <div id="actions" hidden>
 <button id="copy" class="main" disabled>Copy</button>
@@ -76,6 +76,6 @@
 
 <p class="fine" id="fine">No names, DOBs or NHS numbers. Nothing about patients is saved on this phone.</p>
 </main>
-<script type="module" src="app.js?v=9"></script>
+<script type="module" src="app.js?v=10"></script>
 </body>
 </html>

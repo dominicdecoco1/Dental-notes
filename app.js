@@ -99,7 +99,8 @@ async function transcribe(blob,n){
     if(!r.ok)throw new Error(r.status===401?'Groq key not accepted. Check Settings.':r.status===429?'Free limit reached for now, try again shortly.':'Transcription error '+r.status);
     text=(await r.json()).text||'';
     // Whisper sometimes "hears" these in silence.
-    if(/^\s*(thank you\.?|thanks for watching\.?|you\.?|\.)\s*$/i.test(text))text='';
+    text=text.replace(/\b(thank(s| you) (so much )?for watching|please subscribe|subscribe to (my|the) channel)[.!]?/gi,'').trim();
+    if(/^\s*(thank you\.?|you\.?|\.)?\s*$/i.test(text))text='';
   }catch(e){st.textContent=e.message||'Could not reach Groq.'}
   finally{pending--;done.set(n,text);flush()}
 }
@@ -202,12 +203,13 @@ function styleRules(){
   const extra=$('extra').value.trim();
   return `Style rules:
 - Be as terse as possible: the fewest words that keep the full clinical meaning. Telegraphic style, no full sentences, no filler ("patient reports", "noted", "there is").
-- Terse never means dropping clinical detail. Keep every pain descriptor mentioned (character e.g. throbbing, aching, sharp, dull; onset, duration, triggers e.g. hot/cold/sweet/biting, relieving factors, radiation, night pain, severity, analgesics), briefly, e.g. "throbbing pain 47, 3/7, worse hot & biting, keeps awake, ibuprofen helps".
+- Terse never means dropping clinical detail. Keep every pain descriptor that was MENTIONED (character e.g. throbbing, aching, sharp, dull; onset, duration, triggers, relieving factors, radiation, night pain, severity, analgesics), briefly, e.g. "throbbing pain 47, 3/7, worse hot & biting, ibuprofen helps". Never add a descriptor that wasn't mentioned.
 - Use standard dental shorthand (NAD, MOD, DO, BW, OPG, OHI, S&P, PA, LA, TTP, Hx, c/o, NKDA, Rx, Tx, XLA, POIG, NV).
 ${toothRule()}
 - If only a region is given and no tooth can be worked out, use URQ, ULQ, LLQ, LRQ (or "upper anteriors", "lower anteriors").
 - Fracture is written as "#", e.g. "Horizontal # 21".
-- The dictation is a speech-to-text transcript and may contain misheard words, filler, repeats and self-corrections ("no wait, the 47"). Interpret it as the dentist meant it.
+- The dictation is a speech-to-text transcript and may contain misheard words, filler, repeats and self-corrections ("no wait, the 47"). Interpret it as the dentist meant it. Common mishearings: "sex"/"sick"/"sticks" = six, "for" = four, "ate" = eight, "too" = two (e.g. "lower right sex" = lower right six). The tooth the DENTIST names wins over the patient's vague description of where it hurts.
+- Ignore stray phrases the speech-to-text invents in silence, e.g. "Thank you for watching", "Thanks for watching", "Subscribe".
 - Remove names, dates of birth, addresses or other patient identifiers.
 ${$('region').value==='uk'?'- BPE as two rows of three, upper then lower, e.g. "212/222". Keep * for furcation.\n':''}- No markdown: no ** and no "#" headings (only use # to mean fracture). Output the note only, nothing before or after.${extra?'\n- Also: '+extra:''}`;
 }
@@ -216,29 +218,38 @@ function toothRule(){
   return `- Teeth: ALWAYS UK quadrant shorthand, NEVER words and never FDI numbers: UR, UL, LL, LR + tooth 1-8 with no space. "Lower right six" = LR6, "upper right central" = UR1, "upper left central" = UL1, "lower left wisdom tooth" = LL8, "upper right seven" = UR7. Primary teeth use letters: "lower left primary second molar" = LLE. A tooth described by position ("the tooth in front of the lower right wisdom tooth") becomes LR7. If the dentist says an FDI number like "46", write LR6.`;
 }
 function regionRules(){
-  if($('region').value==='sg') return `- The dentist practises in Singapore, where notes are kept very short. Skip UK-specific template items: no BPE/6PPC, no radiograph justification or grading, no NICE/SDCEP/NHS/111 references in the note itself (the CHECKS lines may name a source).
-- At the very end, ONLY if something critical for safety or consent is missing, add one line: "Missing: " followed by at most 3 items of 1-3 words each (e.g. "Missing: MH, LA batch"). Only consider: medical history, treatment consent, LA details for a procedure, allergies/medication relevant to a prescription. Usually leave it out.`;
-  return `- At the very end, if anything important for a UK record is missing, add one line: "Missing: " followed by at most 5 items of 1-3 words each (e.g. "Missing: MH, BPE, BW grade, recall"). Only consider: medical history, treatment consent, LA details, BPE (exams), radiograph justification/grade, oral cancer screen (exams), recall interval. Leave it out if nothing important is missing.`;
+  if($('region').value==='sg') return `- The dentist practises in Singapore, where notes are kept very short. Skip UK-specific items: no BPE/6PPC, no radiograph justification or grading, no NICE/SDCEP/NHS/111 references in the note itself. Reminders: only safety/consent-critical gaps (MH, consent, LA details, allergies before a prescription).`;
+  return `- Reminders may also cover UK record items: MH, consent, LA details, BPE (exams), radiograph justification/grade, oral cancer screen (exams), recall interval.`;
 }
 function templateRules(){
-  return `How to use the template(s):
-- Follow the template's layout, line order and wording ("Heading- finding" lines, dash lists, "Tx today:", "NV:"), filled in from the dictation and shortened per the style rules.
+  return `How to use the template layout(s):
+- The layout gives only the headings and their order. Fill a heading ONLY with what the dictation says. If nothing was said for a heading, DELETE the heading. Never write a default or assumed value: no "NAD", "nil", "N", "no changes", "WNL", "POIG", "consent given", drug names or doses unless they were said.
+- Only record what was actually said or asked. HPC: only the questions the dentist asked and the patient's answers (e.g. if radiation was asked, write the answer; do not add lingers, night pain, severity, swelling etc. if not asked).
 - Do NOT write a staff/surgery header (e.g. "BB/___ present", "SURGERY") and leave out "pt happy". Start with the appointment title line.
 ${$('region').value==='uk'?'- On the line straight after the title, always write: "Capacity and consent confirmed for appt to proceed".':'- Do not write a "capacity and consent confirmed" line.'}
-- Where options are split by " / ", keep only the one that applies.
-- NEVER record anything that was not said: no exam finding, test, result, material, batch number, dose, consent or advice that the dictation does not support. Delete template lines that weren't covered rather than leaving them blank or assuming the default.
-- Exception: a standard list (risks explained, POIG/post-op advice, OHI, denture care) may be kept in full when the dictation says it was given (e.g. "usual risks explained", "POIG given").
-- Fill ___ from the dictation. Remove any [?], [CHECK] or (?) markers.
-- If the visit covered more than one appointment type (e.g. recall exam then a filling), write each template's note one after another, separated by a blank line.
+- If the visit covered more than one appointment type (e.g. recall exam then a filling), write each note one after another, separated by a blank line.
+
+Things the dentist says that MUST be in the note when said (never drop them):
+- Every intra-oral and extra-oral finding (caries with tooth and surface, plaque, calculus, gingivae, bleeding, wear/attrition, soft tissues).
+- Radiographs and other special investigations (sensibility tests, TTP, perio probing, photos): what was taken/done AND the findings/report, e.g. "PA 46: deep distal caries into pulp".
+- Diagnosis.
+- Every treatment option discussed, which one the patient chose, and consent if said.
+- Risks explained to the patient, as a brief list (e.g. "Risks explained: may be unrestorable -> XLA; brittle, crown advised; failure/reinfection -> re-RCT/XLA. Pt understood").
+- Treatment done today, prescriptions (only drugs and doses actually said), advice given.
+- The plan in order (e.g. "NV: extirpation 46, then S&P, then complete RCT") and patient requests (e.g. "Pt would like S&P").
+- A standard list (risks, POIG/post-op advice, OHI) may be written out in full only when the dictation says it was given (e.g. "usual risks explained", "POIG given").
+
+Reminders (after the note, NOT part of the note):
+After the note write a line "REMINDERS:" followed by up to ${$('region').value==='sg'?3:5} lines starting "- ", each 1-8 words, listing important things the dentist did not ask, check or record (e.g. "- MH not checked", "- Night pain / severity not asked", "- LA batch not recorded"${$('region').value==='uk'?', "- BPE not recorded", "- Radiograph justification/grade"':''}). Most important first. Never put a reminder into the note. If nothing important is missing, write "REMINDERS: none".
 ${regionRules()}`;
 }
 // Clinical guidance (knowledge.js): only rules for this appointment type or words in the dictation are sent.
 function guidance(ids,text){
   const sg=$('region').value==='sg', n=sg?3:4;
   const rules=rulesBlock(pickRules(ids,text,$('region').value));
-  return `Prescriptions in the note: write as "Rx: drug strength, dose frequency x days/7 (quantity)", e.g. "Rx: Amoxicillin 500mg caps, 1 TDS x 5/7 (15)". Only write the parts that were said. If the dentist says "usual/standard course" or "as per guidelines", use the regimen from the guidance below.
+  return `Prescriptions in the note: write as "Rx: drug strength, dose frequency x days/7 (quantity)", e.g. "Rx: Amoxicillin 500mg caps, 1 TDS x 5/7 (15)". Only write a drug the dentist actually named, and only the parts that were said ("painkillers or antibiotics" discussed is NOT a prescription). If the dentist says "usual/standard course" or "as per guidelines", use the regimen from the guidance below.
 
-After the note (after any "Missing:" line), write a line that starts "CHECKS:" followed by at most ${n} lines, each starting "- " and under 18 words. These are private reminders for the dentist and are NOT part of the note. Only include clinically important points, most important first:
+After the REMINDERS lines, write a line that starts "CHECKS:" followed by at most ${n} lines, each starting "- " and under 18 words. These are private reminders for the dentist and are NOT part of the note. Only include clinically important points, most important first:
 - a drug, dose, frequency or duration that was said and differs from the guidance (give the guidance regimen)
 - a safety issue raised by something said in the medical history (e.g. anticoagulant: INR/dose timing; antiresorptive: MRONJ risk category; IE high risk: prophylaxis; drug interaction; allergy)
 - a procedure whose guideline indication or required record was not stated (e.g. 8 removed without a stated indication, radiograph without justification)
@@ -247,7 +258,26 @@ End each line with a short source in brackets, e.g. (SDCEP), (NICE TA1). Never p
 ${rules?`\nGuidance (paraphrased from ${sg?'Singapore and international':'UK'} guidelines and clinical teaching; use it only for the Rx format and CHECKS):\n${rules}\n`:''}`;
 }
 const INTRO='You are an experienced dental nurse writing a dentist\'s clinical note from their dictation during an appointment. The note will be pasted into Plato dental software as plain text.';
-function tplBlock(ids){return ids.map(id=>byId(id)).filter(Boolean).map(t=>`=== TEMPLATE: ${t.name} ===\n${t.text}`).join('\n\n')+`\n\nDefault LA line: ${LA_DEFAULT}`}
+// Templates are sent as headings only. Their default values ("all NAD", "No changes", "POIG", drug doses)
+// used to leak into notes, so the model never sees them.
+function skeleton(text){
+  const lines=text.split('\n'), out=[];
+  const hasTx=/^(Treatment today|Tx today)/m.test(text);
+  lines.forEach((l,i)=>{
+    if(!l.trim()||/^\s/.test(l))return;
+    const s=l.trim();
+    if(i===0){out.push(s.replace(/\s*___.*/,''));return}
+    if(s==='-'||s.startsWith('- ')){if(out[out.length-1]!=='- ')out.push('- ');return}
+    if(/^Rx given today\s*=/.test(s)){if(!hasTx)out.push('Tx today:');return}
+    const m=s.match(/^(.{1,80}?)(- |: |:$|-$)/);
+    if(!m)return; // statement lines ("Pt understood and verbal consent given") are defaults: drop
+    let lab=m[1].replace(/\s*\(?tooth ___.*$/,'').replace(/___/g,'').trim();
+    lab=lab.replace(/^Medical History checked today$/,'MH');
+    out.push(lab+m[2].trim());
+  });
+  return out.join('\n');
+}
+function tplBlock(ids){return ids.map(id=>byId(id)).filter(Boolean).map(t=>`=== TEMPLATE LAYOUT: ${t.name} ===\n${skeleton(t.text)}`).join('\n\n')+`\n\nLA line format (use ONLY if LA was given, and only the details said): ${LA_DEFAULT}`}
 function prompt(text,ids){
   return `${INTRO}
 
@@ -270,7 +300,7 @@ function mergePrompt(note,text,ids,all){
 You already wrote the note below (the dentist may have edited it by hand). The dentist has now dictated extra things they forgot, from the same appointment. Return the FULL updated note:
 - Keep everything already in the note exactly as it is, unless the new dictation clearly corrects or replaces it.
 - Put each new item on the right line, in the template's order, adding the line if it isn't there yet.
-- Redo the final "Missing:" line so it only lists what is still missing (leave it out if nothing is), and redo the CHECKS lines for the whole updated note.
+- Redo the REMINDERS and CHECKS lines for the whole updated note (the current note below has none).
 
 ${templateRules()}
 
@@ -314,19 +344,29 @@ const typeSel=$('type');
 typeSel.innerHTML='<option value="auto">Auto-detect</option>'+TEMPLATES.map(t=>`<option value="${t.id}">${t.name.replace(/&/g,'&amp;').replace(/</g,'&lt;')}</option>`).join('');
 let lastIds=null;
 
-// The note writer returns the note, then "CHECKS:" lines. Checks are shown separately and never copied.
+// The note writer returns the note, then "REMINDERS:" and "CHECKS:" lines. Those are shown in a
+// separate box under the note and never copied.
 function splitChecks(t){
-  const m=(t||'').match(/\n\s*CHECKS:\s*([\s\S]*)$/i)||(t||'').match(/^\s*CHECKS:\s*([\s\S]*)$/i);
-  if(!m)return{note:(t||'').trim(),checks:[]};
+  t=t||'';
+  const re=/(^|\n)\s*(REMINDERS|CHECKS|Missing)\s*:/i;
+  const m=t.match(re);
+  if(!m)return{note:t.trim(),reminders:[],checks:[]};
   const note=t.slice(0,m.index).trim();
-  const checks=m[1].split('\n').map(s=>s.replace(/^\s*[-•*]\s*/,'').trim()).filter(s=>s&&!/^none\.?$/i.test(s));
-  return{note,checks};
+  const reminders=[],checks=[];let cur=reminders;
+  for(let line of t.slice(m.index).split('\n')){
+    const h=line.match(/^\s*(REMINDERS|CHECKS|Missing)\s*:\s*(.*)$/i);
+    if(h){cur=/checks/i.test(h[1])?checks:reminders;line=h[2];
+      if(/missing/i.test(h[1])){line.split(',').forEach(x=>{x=x.trim();if(x)cur.push(x+' not recorded')});continue}}
+    line=line.replace(/^\s*[-•*]\s*/,'').trim();
+    if(line&&!/^none\.?$/i.test(line))cur.push(line);
+  }
+  return{note,reminders,checks};
 }
-function showChecks(list){
-  const box=$('checks'),ul=$('checklist');
-  ul.innerHTML='';
-  for(const c of list){const li=document.createElement('li');li.textContent=c;ul.appendChild(li)}
-  box.hidden=!list.length;
+function fill(ul,list){ul.innerHTML='';for(const c of list){const li=document.createElement('li');li.textContent=c;ul.appendChild(li)}}
+function showChecks(reminders,checks=[]){
+  fill($('remlist'),reminders);fill($('checklist'),checks);
+  $('remwrap').hidden=!reminders.length;$('chkwrap').hidden=!checks.length;
+  $('checks').hidden=!reminders.length&&!checks.length;
 }
 
 // Text that has already gone into the note, so later dictation can be added on.
@@ -334,7 +374,7 @@ let usedText='';
 const go=$('go');
 const syncGo=()=>{go.textContent=out.value.trim()?'Update note':'Make notes';refresh()};
 out.addEventListener('input',syncGo);
-$('clear').addEventListener('click',()=>{if(!raw.value){usedText='';lastIds=null;typeSel.value='auto';showChecks([])};syncGo()});
+$('clear').addEventListener('click',()=>{if(!raw.value){usedText='';lastIds=null;typeSel.value='auto';showChecks([],[])};syncGo()});
 
 go.onclick=async()=>{
   const all=raw.value.trim();
@@ -355,9 +395,9 @@ go.onclick=async()=>{
     st.textContent=merge?'Adding to your note…':'Writing notes ('+ids.map(i=>byId(i).name.split(' (')[0]).join(' + ')+')…';
     const p=merge?mergePrompt(note,text,ids,all):prompt(text,ids);
     const raw0=await write(p);
-    const {note:result,checks}=splitChecks(raw0);
+    const {note:result,reminders,checks}=splitChecks(raw0);
     if(!result){st.textContent='No note came back. Try again.';return}
-    showChecks(checks);
+    showChecks(reminders,checks);
     out.value=result;usedText=all;copied=false;$('copy').disabled=false;syncGo();grow(out);if(lastIds&&lastIds.length===1&&typeSel.value==='auto')typeSel.value=lastIds[0];
     st.textContent=(merge?'Added to your note':'Done')+' ('+lastIds.map(i=>byId(i).name.split(' (')[0]).join(' + ')+'). Check it, then Copy.';
   }catch(e){

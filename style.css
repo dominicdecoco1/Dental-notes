@@ -39,4 +39,4 @@ details#said textarea{min-height:120px;background:var(--card);border:1px solid v
 .fine{font-size:13px;color:var(--muted);text-align:center;margin:20px 0 0}
 .small{font-size:13px;color:var(--muted);margin:6px 0 0}
 @media(prefers-reduced-motion:no-preference){#mic.on{animation:p 1.4s infinite}@keyframes p{50%{box-shadow:0 0 0 20px rgba(33,78,106,.12)}}}
-.checks{border-color:#f0b429;background:light-dark(#fffaf0,#1d1a10)}.checks .lab{color:light-dark(#8a5a00,#f0b429)}#checklist{margin:0;padding-left:20px;font-size:15px}#checklist li{margin:4px 0}
+.checks{border-color:#f0b429;background:light-dark(#fffaf0,#1d1a10)}.checks .lab{color:light-dark(#8a5a00,#f0b429)}#checklist,#remlist{margin:0 0 6px;padding-left:20px;font-size:15px}#checklist li,#remlist li{margin:4px 0}#remwrap .small,#chkwrap .small{margin:4px 0}
