@@ -48,3 +48,6 @@ Building the shortcut (Shortcuts app, one time):
 - Action **Show Notification**: "Transcript copied".
 
 Limit: about 25 minutes per memo on Groq's free tier (25 MB).
+
+## Guideline checks
+The app has a small clinical knowledge base (`knowledge.js`, explained in `KNOWLEDGE.md`) paraphrased from NICE, SDCEP, FDS/BAOMS, BSP, FGDP and IADT guidance. It formats prescriptions and shows up to 4 private "Guideline checks" under the note (not copied). It never adds findings to the note.

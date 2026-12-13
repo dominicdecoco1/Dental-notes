@@ -30,3 +30,4 @@ button.next{width:100%;min-height:52px;border:2px solid var(--pri2);border-radiu
 button.next.warn{border-color:var(--acc);color:var(--acc)}
 .typerow{display:flex;align-items:center;gap:10px;margin:0 0 10px;font-size:14px;color:var(--muted)}
 .typerow select{flex:1;min-height:44px;font:16px Inter,sans-serif;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:0 10px}
+.checks{border-color:#f0b429;background:light-dark(#fffaf0,#1d1a10)}.checks .lab{color:light-dark(#8a5a00,#f0b429)}#checklist{margin:0;padding-left:20px;font-size:15px}#checklist li{margin:4px 0}

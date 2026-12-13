@@ -1,5 +1,6 @@
 import Anthropic from "https://esm.sh/@anthropic-ai/sdk@1.20.0";
 import { TEMPLATES, LA_DEFAULT } from "./templates.js";
+import { pickRules, rulesBlock } from "./knowledge.js";
 
 // Dental words the speech model should listen for.
 const TERMS = ["BPE","caries","amalgam","composite","glass ionomer","mesial","distal","occlusal","buccal","lingual","palatal","incisal","cervical","bitewing","periapical","OPG","gingivitis","periodontitis","recession","furcation","pocketing","calculus","plaque","TMJ","NAD","OHI","interdental","fissure sealant","fluoride varnish","Duraphat","root canal","endodontic","pulpitis","apical periodontitis","crown","onlay","veneer","bridge","implant","denture","extraction","abfraction","attrition","erosion","abrasion","tooth wear","sensitivity","mobility","fracture","overjet","overbite","crossbite","Invisalign","wisdom tooth","pericoronitis","ulcer","leukoplakia","lichen planus","tori","scale and polish","radiograph","grade A","Plato"];
@@ -174,7 +175,7 @@ function styleRules(){
 ${$('region').value==='uk'?'- BPE as two rows of three, upper then lower, e.g. "212/222". Keep * for furcation.\n':''}- No markdown: no ** and no "#" headings (only use # to mean fracture). Output the note only, nothing before or after.${extra?'\n- Also: '+extra:''}`;
 }
 function regionRules(){
-  if($('region').value==='sg') return `- The dentist practises in Singapore, where notes are kept very short. Skip UK-specific template items: no BPE/6PPC, no radiograph justification or grading, no NICE/SDCEP/NHS/111 references.
+  if($('region').value==='sg') return `- The dentist practises in Singapore, where notes are kept very short. Skip UK-specific template items: no BPE/6PPC, no radiograph justification or grading, no NICE/SDCEP/NHS/111 references in the note itself (the CHECKS lines may name a source).
 - At the very end, ONLY if something critical for safety or consent is missing, add one line: "Missing: " followed by at most 3 items of 1-3 words each (e.g. "Missing: MH, LA batch"). Only consider: medical history, treatment consent, LA details for a procedure, allergies/medication relevant to a prescription. Usually leave it out.`;
   return `- At the very end, if anything important for a UK record is missing, add one line: "Missing: " followed by at most 5 items of 1-3 words each (e.g. "Missing: MH, BPE, BW grade, recall"). Only consider: medical history, treatment consent, LA details, BPE (exams), radiograph justification/grade, oral cancer screen (exams), recall interval. Leave it out if nothing important is missing.`;
 }
@@ -190,6 +191,20 @@ ${$('region').value==='uk'?'- On the line straight after the title, always write
 - If the visit covered more than one appointment type (e.g. recall exam then a filling), write each template's note one after another, separated by a blank line.
 ${regionRules()}`;
 }
+// Clinical guidance (knowledge.js): only rules for this appointment type or words in the dictation are sent.
+function guidance(ids,text){
+  const sg=$('region').value==='sg', n=sg?3:4;
+  const rules=rulesBlock(pickRules(ids,text,$('region').value));
+  return `Prescriptions in the note: write as "Rx: drug strength, dose frequency x days/7 (quantity)", e.g. "Rx: Amoxicillin 500mg caps, 1 TDS x 5/7 (15)". Only write the parts that were said. If the dentist says "usual/standard course" or "as per guidelines", use the regimen from the guidance below.
+
+After the note (after any "Missing:" line), write a line that starts "CHECKS:" followed by at most ${n} lines, each starting "- " and under 18 words. These are private reminders for the dentist and are NOT part of the note. Only include clinically important points, most important first:
+- a drug, dose, frequency or duration that was said and differs from the guidance (give the guidance regimen)
+- a safety issue raised by something said in the medical history (e.g. anticoagulant: INR/dose timing; antiresorptive: MRONJ risk category; IE high risk: prophylaxis; drug interaction; allergy)
+- a procedure whose guideline indication or required record was not stated (e.g. 8 removed without a stated NICE indication, radiograph without justification)
+- a recall interval outside the guidance range, or a red flag needing referral
+End each line with a short source in brackets, e.g. (SDCEP), (NICE TA1). Never put a CHECKS point into the note, and never treat guidance as a finding: the note only contains what was said. If nothing is important, write "CHECKS: none".
+${rules?`\nGuidance (paraphrased from UK guidelines and clinical teaching; use it only for the Rx format and CHECKS):\n${rules}\n`:''}`;
+}
 const INTRO='You are an experienced dental nurse writing a dentist\'s clinical note from their dictation during an appointment. The note will be pasted into Plato dental software as plain text.';
 function tplBlock(ids){return ids.map(id=>byId(id)).filter(Boolean).map(t=>`=== TEMPLATE: ${t.name} ===\n${t.text}`).join('\n\n')+`\n\nDefault LA line: ${LA_DEFAULT}`}
 function prompt(text,ids){
@@ -199,6 +214,8 @@ ${templateRules()}
 
 ${styleRules()}
 
+${guidance(ids,text)}
+
 ${tplBlock(ids)}
 
 Dictation:
@@ -206,17 +223,19 @@ Dictation:
 ${text}
 """`;
 }
-function mergePrompt(note,text,ids){
+function mergePrompt(note,text,ids,all){
   return `${INTRO}
 
 You already wrote the note below (the dentist may have edited it by hand). The dentist has now dictated extra things they forgot, from the same appointment. Return the FULL updated note:
 - Keep everything already in the note exactly as it is, unless the new dictation clearly corrects or replaces it.
 - Put each new item on the right line, in the template's order, adding the line if it isn't there yet.
-- Redo the final "Missing:" line so it only lists what is still missing (leave it out if nothing is).
+- Redo the final "Missing:" line so it only lists what is still missing (leave it out if nothing is), and redo the CHECKS lines for the whole updated note.
 
 ${templateRules()}
 
 ${styleRules()}
+
+${guidance(ids,all)}
 
 ${tplBlock(ids)}
 
@@ -254,12 +273,27 @@ const typeSel=$('type');
 typeSel.innerHTML='<option value="auto">Auto-detect</option>'+TEMPLATES.map(t=>`<option value="${t.id}">${t.name.replace(/&/g,'&amp;').replace(/</g,'&lt;')}</option>`).join('');
 let lastIds=null;
 
+// The note writer returns the note, then "CHECKS:" lines. Checks are shown separately and never copied.
+function splitChecks(t){
+  const m=(t||'').match(/\n\s*CHECKS:\s*([\s\S]*)$/i)||(t||'').match(/^\s*CHECKS:\s*([\s\S]*)$/i);
+  if(!m)return{note:(t||'').trim(),checks:[]};
+  const note=t.slice(0,m.index).trim();
+  const checks=m[1].split('\n').map(s=>s.replace(/^\s*[-•*]\s*/,'').trim()).filter(s=>s&&!/^none\.?$/i.test(s));
+  return{note,checks};
+}
+function showChecks(list){
+  const box=$('checks'),ul=$('checklist');
+  ul.innerHTML='';
+  for(const c of list){const li=document.createElement('li');li.textContent=c;ul.appendChild(li)}
+  box.hidden=!list.length;
+}
+
 // Text that has already gone into the note, so later dictation can be added on.
 let usedText='';
 const go=$('go');
 const syncGo=()=>{go.textContent=out.value.trim()?'Update notes':'Make notes'};
 out.addEventListener('input',syncGo);
-$('clear').addEventListener('click',()=>{if(!raw.value){usedText='';lastIds=null;typeSel.value='auto'};syncGo()});
+$('clear').addEventListener('click',()=>{if(!raw.value){usedText='';lastIds=null;typeSel.value='auto';showChecks([])};syncGo()});
 
 go.onclick=async()=>{
   const all=(raw.value+' '+live.textContent).trim();
@@ -278,9 +312,11 @@ go.onclick=async()=>{
     else { st.textContent='Working out the appointment type…'; ids=await detect(all,write); }
     lastIds=ids;
     st.textContent=merge?'Adding to your note…':'Writing notes ('+ids.map(i=>byId(i).name.split(' (')[0]).join(' + ')+')…';
-    const p=merge?mergePrompt(note,text,ids):prompt(text,ids);
-    const result=await write(p);
+    const p=merge?mergePrompt(note,text,ids,all):prompt(text,ids);
+    const raw0=await write(p);
+    const {note:result,checks}=splitChecks(raw0);
     if(!result){st.textContent='No note came back. Try again.';return}
+    showChecks(checks);
     out.value=result;usedText=all;copied=false;grow(out);$('copy').disabled=false;syncGo();
     st.textContent=(merge?'Added to your note':'Done')+' ('+lastIds.map(i=>byId(i).name.split(' (')[0]).join(' + ')+'). Check it, then Copy.';
   }catch(e){
