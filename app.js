@@ -36,14 +36,14 @@ clr.onclick=()=>{
   if(on){st.textContent='Stop the mic first.';return}
   if(out.value.trim()&&!copied&&!armed){clr.classList.add('warn');clr.textContent='Note not copied yet. Tap again to clear';armed=setTimeout(resetClear,4000);return}
   resetClear();
-  raw.value='';out.value='';live.textContent='';copied=false;$('copy').disabled=true;grow(raw);grow(out);
+  raw.value='';out.value='';live.textContent='';copied=false;$('copy').disabled=true;grow(raw);grow(out);$('said').open=false;typing=false;refresh();ui(false);
   st.textContent='Cleared. Ready for the next patient.';window.scrollTo({top:0,behavior:'smooth'});
 };
 out.addEventListener('input',()=>{copied=false});
 // Paste a transcript made by the Watch / Voice Memos shortcut.
 $('paste').onclick=async()=>{
   try{const t=(await navigator.clipboard.readText()||'').trim();if(!t){st.textContent='Clipboard is empty.';return}
-    addText(t);st.textContent=out.value.trim()?'Pasted. Tap Update notes to add it to the note.':'Pasted. Tap Make notes.'}
+    addText(t);closeMenu();st.textContent='Pasted. Building note…';go.click()}
   catch{raw.focus();st.textContent='Press and hold in the box, then Paste.'}
 };
 $('copy').onclick=async()=>{
@@ -52,8 +52,8 @@ $('copy').onclick=async()=>{
 };
 
 let on=false, wake=null, pending=0;
-function ui(state){on=state;mic.classList.toggle('on',on);mic.setAttribute('aria-label',on?'Stop listening':'Start listening');$('micl').textContent=on?'Listening… tap to stop':'Tap to start listening'}
-function addText(t){t=t.trim();if(!t)return;raw.value+=(raw.value&&!/\s$/.test(raw.value)?' ':'')+t+' ';grow(raw)}
+function ui(state){on=state;mic.classList.toggle('on',on);mic.setAttribute('aria-label',on?'Stop listening':'Start listening');$('micl').textContent=on?'Listening… tap to stop and build the note':(out.value.trim()?'Tap to add anything you missed':'Tap to start. Your note builds when you stop.')}
+function addText(t){t=t.trim();if(!t)return;raw.value+=(raw.value&&!/\s$/.test(raw.value)?' ':'')+t+' ';grow(raw);refresh()}
 async function keepAwake(){try{wake=await navigator.wakeLock?.request('screen')}catch{}}
 function letSleep(){try{wake&&wake.release()}catch{};wake=null}
 mic.onclick=()=>{
@@ -257,7 +257,7 @@ let lastIds=null;
 // Text that has already gone into the note, so later dictation can be added on.
 let usedText='';
 const go=$('go');
-const syncGo=()=>{go.textContent=out.value.trim()?'Update notes':'Make notes'};
+const syncGo=()=>{go.textContent=out.value.trim()?'Update note':'Make notes';refresh()};
 out.addEventListener('input',syncGo);
 $('clear').addEventListener('click',()=>{if(!raw.value){usedText='';lastIds=null;typeSel.value='auto'};syncGo()});
 
@@ -281,7 +281,7 @@ go.onclick=async()=>{
     const p=merge?mergePrompt(note,text,ids):prompt(text,ids);
     const result=await write(p);
     if(!result){st.textContent='No note came back. Try again.';return}
-    out.value=result;usedText=all;copied=false;grow(out);$('copy').disabled=false;syncGo();
+    out.value=result;usedText=all;copied=false;$('copy').disabled=false;syncGo();grow(out);if(lastIds&&lastIds.length===1&&typeSel.value==='auto')typeSel.value=lastIds[0];
     st.textContent=(merge?'Added to your note':'Done')+' ('+lastIds.map(i=>byId(i).name.split(' (')[0]).join(' + ')+'). Check it, then Copy.';
   }catch(e){
     const s=e?.status;
@@ -291,10 +291,9 @@ go.onclick=async()=>{
 
 // When you stop the mic and a note already exists, add the new bit to it automatically.
 async function afterStop(){
-  if(!out.value.trim())return;
   await new Promise(r=>setTimeout(r,1800));
   for(let i=0;i<200&&pending>0;i++)await new Promise(r=>setTimeout(r,300));
-  if(!on)go.click();
+  if(!on&&raw.value.trim())go.click();
 }
 
 async function claudeWrite(apiKey,p){
@@ -325,3 +324,27 @@ async function groqWrite(key,p){
   const j=await r.json();
   return (j.choices?.[0]?.message?.content||'').replace(/\*\*/g,'').trim();
 }
+
+// ---------- Layout: menu, show/hide, redo ----------
+let typing=false;
+const menu=$('menu'), menub=$('menub');
+function closeMenu(){menu.hidden=true;menub.setAttribute('aria-expanded','false')}
+menub.onclick=e=>{e.stopPropagation();const o=menu.hidden;menu.hidden=!o;menub.setAttribute('aria-expanded',String(o))};
+document.addEventListener('click',e=>{if(!menu.hidden&&!menu.contains(e.target))closeMenu()});
+setb.addEventListener('click',closeMenu);
+$('setdone').onclick=()=>{if($('sheet').classList.contains('open'))setb.click()};
+$('typeit').onclick=()=>{closeMenu();typing=true;refresh();$('said').open=true;raw.focus()};
+function refresh(){
+  const hasNote=!!out.value.trim(), hasRaw=!!raw.value.trim();
+  $('notecard').hidden=!hasNote; $('actions').hidden=!hasNote;
+  $('said').hidden=!(hasRaw||typing);
+  go.hidden=hasNote&&!(raw.value.trim().length>usedText.trim().length);
+  $('fine').textContent=$('region').value==='sg'?'No names, NRIC or contact details. Nothing about patients is saved on this phone.':'No names, DOBs or NHS numbers. Nothing about patients is saved on this phone.';
+  if(!on)$('micl').textContent=hasNote?'Tap to add anything you missed':'Tap to start. Your note builds when you stop.';
+}
+raw.addEventListener('input',refresh);
+$('region').addEventListener('change',refresh);
+// Redo: rebuild the whole note from everything said (uses the type in the picker).
+$('redo').onclick=()=>{usedText='';out.value='';refresh();go.click()};
+typeSel.addEventListener('change',()=>{if(out.value.trim()&&raw.value.trim()){usedText='';out.value='';refresh();go.click()}});
+refresh();
