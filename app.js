@@ -161,13 +161,15 @@ function rules(){
 - Use ONLY these section headings, in this order, in capitals on their own line:
 ${list.map(s=>'  '+s.toUpperCase()).join('\n')}
 - Include a section only if the dictation mentions it. Never invent findings, values or treatment.
-- Under each heading, short concise bullet points starting with "- ". Clinical shorthand is fine (NAD, MOD, DO, BW, OPG, OHI, S&P, PA, LA).
-- Teeth use FDI two-digit notation (e.g. 16, 36, 46). Convert spoken forms like "lower left six" to 36, "upper right seven" to 17, "LL6" to 36. Primary teeth use 51-85.
-- BPE as two rows of three, upper then lower, e.g. "BPE: 2 1 2 / 2 2 2". Keep * for furcation.
+- Be as terse as possible: the fewest words that keep the full clinical meaning. Telegraphic style, no full sentences, no filler words ("patient reports", "noted", "there is"). E.g. "Pain LRQ, 47?" not "Patient complains of pain on the lower right tooth just in front of the wisdom tooth".
+- Under each heading, bullet points starting with "- ". Use standard UK dental shorthand (NAD, MOD, DO, BW, OPG, OHI, S&P, PA, LA, TTP, Hx, c/o, NKDA, Rx, Tx).
+- Teeth: ALWAYS write the FDI two-digit number, NEVER the words. "Upper right central" = 11, "upper left central" = 21, "lower left six" / "LL6" = 36, "upper right seven" = 17. Primary teeth 51-85. A tooth described by position, e.g. "the tooth just in front of the lower right wisdom tooth", becomes its number (47).
+- If only a region is given and no specific tooth can be worked out, use quadrant shorthand: URQ, ULQ, LLQ, LRQ (or "upper anteriors", "lower anteriors").
+- Fracture is written as "#", e.g. "Horizontal # 21", "# MB cusp 36".
 - The dictation is a speech-to-text transcript and may contain misheard words, filler, repeats and self-corrections ("no wait, the 47"). Interpret it as the dentist meant it.
 - Remove names, dates of birth, addresses or other patient identifiers if any were said.
 - After the note, if anything usually expected in a UK check-up is missing (medical history, BPE, soft tissue/oral cancer screen, radiograph justification and grade, recall interval), add a final heading "CHECK BEFORE SAVING" with one bullet per missing item. Otherwise leave it out.
-- No markdown (no **, no #). Output the note only, nothing before or after.${extra?'\n- Also: '+extra:''}`;
+- No markdown: no ** and no "#" headings (only use # to mean fracture). Output the note only, nothing before or after.${extra?'\n- Also: '+extra:''}`;
 }
 const INTRO='You are an experienced UK dental nurse writing an Exam & Diagnosis (E&D) clinical note for a dentist, from their dictation during a check-up. The note will be pasted into Plato dental software as plain text.';
 function prompt(text){
