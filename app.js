@@ -41,6 +41,12 @@ clr.onclick=()=>{
   st.textContent='Cleared. Ready for the next patient.';window.scrollTo({top:0,behavior:'smooth'});
 };
 out.addEventListener('input',()=>{copied=false});
+// Paste a transcript made by the Watch / Voice Memos shortcut.
+$('paste').onclick=async()=>{
+  try{const t=(await navigator.clipboard.readText()||'').trim();if(!t){st.textContent='Clipboard is empty.';return}
+    addText(t);st.textContent=out.value.trim()?'Pasted. Tap Update notes to add it to the note.':'Pasted. Tap Make notes.'}
+  catch{raw.focus();st.textContent='Press and hold in the box, then Paste.'}
+};
 $('copy').onclick=async()=>{
   try{await navigator.clipboard.writeText(out.value);copied=true;st.textContent='Copied. Paste into Plato, then tap Next patient.'}
   catch{out.focus();out.select();st.textContent='Text selected: press and hold, then Copy.'}

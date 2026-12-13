@@ -32,3 +32,18 @@ Works anywhere with internet, including Singapore.
 - `index.html`: the page
 - `style.css`: the look
 - `app.js`: microphone, transcription (Groq Whisper, or Deepgram if set) and the note writer (Groq, or Claude if set)
+
+## Recording from Apple Watch
+
+1. On the Watch, record with the built-in **Voice Memos** app. It syncs to the iPhone's Voice Memos app (Settings > your name > iCloud > Voice Memos must be on).
+2. On the iPhone, open the memo, tap Share and choose the **Transcribe memo** shortcut. It sends the audio to Groq Whisper and copies the transcript.
+3. In the app, tap **Paste from Watch**, then **Make notes** (or **Update notes** to add to an existing note).
+
+Building the shortcut (Shortcuts app, one time):
+- New shortcut "Transcribe memo". In its settings, turn on **Show in Share Sheet** and accept **Media/Files**.
+- Action **Get Contents of URL**: `https://api.groq.com/openai/v1/audio/transcriptions`, Method **POST**, Header `Authorization` = `Bearer YOUR_GROQ_KEY`, Request Body **Form**: `file` (File) = Shortcut Input, `model` = `whisper-large-v3`, `language` = `en`, `prompt` = `UK dental check-up dictation, FDI tooth numbers. BPE, caries, amalgam, composite, mesial, distal, occlusal, buccal, lingual, palatal, bitewing, periapical, OPG, gingivitis, periodontitis, recession, furcation, TMJ, NAD, OHI, interdental, Duraphat, pulpitis, pericoronitis, abfraction, attrition, erosion.`
+- Action **Get Dictionary Value**: key `text`.
+- Action **Copy to Clipboard**.
+- Action **Show Notification**: "Transcript copied".
+
+Limit: about 25 minutes per memo on Groq's free tier (25 MB).
