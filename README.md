@@ -3,7 +3,8 @@
 A small, free web app for dictating a dental check-up and turning it into a short Exam & Diagnosis note to paste into Plato.
 
 1. Tap the mic and talk. Your words are transcribed by **Whisper large v3** on Groq's free tier, primed with about 60 dental terms. Text appears every 30 seconds or so.
-2. Tap **Make notes**. A free open model (**gpt-oss-120b** on Groq) sorts it into your E&D template, using FDI tooth numbers.
+2. Tap **Make notes**. It works out the appointment type (recall, emergency, filling, crown, denture stage, extraction, implant stage and so on) and fills that template from `templates.js`. Pick a type from the **Appointment** menu to override it.
+   Previously: A free open model (**gpt-oss-120b** on Groq) sorts it into your E&D template, using FDI tooth numbers.
 3. Forgot something (e.g. medical or social history)? Tap the mic again, say it, tap stop. It's added into the right sections of the same note automatically.
 4. Check the note, tap **Copy**, paste into Plato. Tap **Next patient** before the next one.
 

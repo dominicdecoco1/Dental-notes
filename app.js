@@ -1,6 +1,6 @@
 import Anthropic from "https://esm.sh/@anthropic-ai/sdk@1.20.0";
+import { TEMPLATES, LA_DEFAULT } from "./templates.js";
 
-const DEF = ["C/O (complaint)","Medical history","Social history (smoking, alcohol, diet)","Extra-oral exam","Intra-oral soft tissues","Oral hygiene","Periodontal (BPE)","Hard tissues / charting","Radiographs","Diagnosis","Treatment plan","Advice / OHI","Recall","Consent"];
 // Dental words the speech model should listen for.
 const TERMS = ["BPE","caries","amalgam","composite","glass ionomer","mesial","distal","occlusal","buccal","lingual","palatal","incisal","cervical","bitewing","periapical","OPG","gingivitis","periodontitis","recession","furcation","pocketing","calculus","plaque","TMJ","NAD","OHI","interdental","fissure sealant","fluoride varnish","Duraphat","root canal","endodontic","pulpitis","apical periodontitis","crown","onlay","veneer","bridge","implant","denture","extraction","abfraction","attrition","erosion","abrasion","tooth wear","sensitivity","mobility","fracture","overjet","overbite","crossbite","Invisalign","wisdom tooth","pericoronitis","ulcer","leukoplakia","lichen planus","tori","scale and polish","radiograph","grade A","Plato"];
 const GROQ='https://api.groq.com/openai/v1';
@@ -9,7 +9,7 @@ const $ = id => document.getElementById(id);
 const raw=$('raw'), out=$('out'), st=$('status'), live=$('live'), mic=$('mic');
 const get=(k,d)=>{try{return localStorage.getItem(k)??d}catch{return d}};
 const put=(k,v)=>{try{localStorage.setItem(k,v)}catch{}};
-const fields={grkey:'',dgkey:'',ankey:'',secs:DEF.join('\n'),words:'',extra:'',grmodel:'openai/gpt-oss-120b'};
+const fields={grkey:'',dgkey:'',ankey:'',words:'',extra:'',grmodel:'openai/gpt-oss-120b'};
 // Settings are saved in two places on the phone (localStorage + IndexedDB) so the key survives app restarts.
 const idb=(()=>{try{const r=indexedDB.open('ednotes',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');return new Promise(ok=>{r.onsuccess=()=>ok(r.result);r.onerror=()=>ok(null)})}catch{return Promise.resolve(null)}})();
 const idbPut=async(k,v)=>{const db=await idb;if(!db)return;try{db.transaction('kv','readwrite').objectStore('kv').put(v,k)}catch{}};
@@ -19,7 +19,6 @@ function keyStatus(){$('keyst').textContent=$('grkey').value.trim()?'Groq key sa
 for (const [k,d] of Object.entries(fields)) { $(k).value=get('ed_'+k,d); $(k).addEventListener('input',()=>save(k)); $(k).addEventListener('change',()=>save(k)); }
 idbAll().then(o=>{for(const k of Object.keys(fields)){const v=o['ed_'+k];if(v&&!get('ed_'+k,'')){$(k).value=v;put('ed_'+k,v)}}for(const k of Object.keys(fields))if($(k).value)idbPut('ed_'+k,$(k).value);keyStatus();if($('grkey').value.trim()&&$('sheet').classList.contains('open'))setb.click()});
 try{navigator.storage?.persist?.()}catch{}
-$('reset').onclick=()=>{$('secs').value=DEF.join('\n');put('ed_secs',$('secs').value)};
 const setb=$('setb');
 const openSet=()=>{if(!$('sheet').classList.contains('open'))setb.click()};
 setb.onclick=()=>{const o=$('sheet').classList.toggle('open');setb.setAttribute('aria-expanded',o);setb.textContent=o?'Done':'Settings'};
@@ -160,44 +159,61 @@ function dgStop(){
 }
 
 // ---------- Note writer ----------
-function rules(){
-  const list=$('secs').value.split('\n').map(s=>s.trim()).filter(Boolean);
+const byId=id=>TEMPLATES.find(t=>t.id===id);
+function styleRules(){
   const extra=$('extra').value.trim();
-  return `Rules:
-- Use ONLY these section headings, in this order, in capitals on their own line:
-${list.map(s=>'  '+s.toUpperCase()).join('\n')}
-- Include a section only if the dictation mentions it. Never invent findings, values or treatment.
-- Be as terse as possible: the fewest words that keep the full clinical meaning. Telegraphic style, no full sentences, no filler words ("patient reports", "noted", "there is"). E.g. "Pain LRQ, 47?" not "Patient complains of pain on the lower right tooth just in front of the wisdom tooth".
-- Terse never means dropping clinical detail. Keep every pain descriptor the dentist mentions (character e.g. throbbing, aching, sharp, dull; onset, duration, frequency, triggers e.g. hot/cold/sweet/biting, relieving factors, radiation, night pain, severity, analgesics taken), written briefly, e.g. "c/o throbbing pain 47, 3/7, worse hot & biting, keeps awake, ibuprofen helps".
-- Under each heading, bullet points starting with "- ". Use standard UK dental shorthand (NAD, MOD, DO, BW, OPG, OHI, S&P, PA, LA, TTP, Hx, c/o, NKDA, Rx, Tx).
-- Teeth: ALWAYS write the FDI two-digit number, NEVER the words. "Upper right central" = 11, "upper left central" = 21, "lower left six" / "LL6" = 36, "upper right seven" = 17. Primary teeth 51-85. A tooth described by position, e.g. "the tooth just in front of the lower right wisdom tooth", becomes its number (47).
-- If only a region is given and no specific tooth can be worked out, use quadrant shorthand: URQ, ULQ, LLQ, LRQ (or "upper anteriors", "lower anteriors").
-- Fracture is written as "#", e.g. "Horizontal # 21", "# MB cusp 36".
+  return `Style rules:
+- Be as terse as possible: the fewest words that keep the full clinical meaning. Telegraphic style, no full sentences, no filler ("patient reports", "noted", "there is").
+- Terse never means dropping clinical detail. Keep every pain descriptor mentioned (character e.g. throbbing, aching, sharp, dull; onset, duration, triggers e.g. hot/cold/sweet/biting, relieving factors, radiation, night pain, severity, analgesics), briefly, e.g. "throbbing pain 47, 3/7, worse hot & biting, keeps awake, ibuprofen helps".
+- Use standard UK dental shorthand (NAD, MOD, DO, BW, OPG, OHI, S&P, PA, LA, TTP, Hx, c/o, NKDA, Rx, Tx, XLA, POIG, NV).
+- Teeth: ALWAYS the FDI two-digit number, NEVER words. "Upper right central" = 11, "upper left central" = 21, "lower left six" / "LL6" = 36, "upper right seven" = 17. Primary 51-85. A tooth described by position ("the tooth in front of the lower right wisdom tooth") becomes its number (47). This also applies to template text such as "LL8 / LR8" (write 38 / 48).
+- If only a region is given and no tooth can be worked out, use URQ, ULQ, LLQ, LRQ (or "upper anteriors", "lower anteriors").
+- Fracture is written as "#", e.g. "Horizontal # 21".
+- BPE as two rows of three, upper then lower, e.g. "212/222". Keep * for furcation.
 - The dictation is a speech-to-text transcript and may contain misheard words, filler, repeats and self-corrections ("no wait, the 47"). Interpret it as the dentist meant it.
-- Remove names, dates of birth, addresses or other patient identifiers if any were said.
-- After the note, if anything usually expected in a UK check-up is missing (medical history, BPE, soft tissue/oral cancer screen, radiograph justification and grade, recall interval), add a final heading "CHECK BEFORE SAVING" with one bullet per missing item. Otherwise leave it out.
+- Remove names, dates of birth, addresses or other patient identifiers.
 - No markdown: no ** and no "#" headings (only use # to mean fracture). Output the note only, nothing before or after.${extra?'\n- Also: '+extra:''}`;
 }
-const INTRO='You are an experienced UK dental nurse writing an Exam & Diagnosis (E&D) clinical note for a dentist, from their dictation during a check-up. The note will be pasted into Plato dental software as plain text.';
-function prompt(text){
+function templateRules(){
+  return `How to use the template(s):
+- Follow the template's layout, line order and wording ("Heading- finding" lines, dash lists, "Tx today:", "NV:"), filled in from the dictation and shortened per the style rules.
+- Header line: keep "BB/___ PRESENT S___" (or "BB/___ present" + "SURGERY ___"), filling the nurse's initials and surgery number only if said.
+- Where options are split by " / ", keep only the one that applies.
+- NEVER record anything that was not said: no exam finding, test, result, material, batch number, dose, consent or advice that the dictation does not support. Delete template lines that weren't covered rather than leaving them blank or assuming the default.
+- Exception: a standard list (risks explained, POIG/post-op advice, OHI, denture care) may be kept in full when the dictation says it was given (e.g. "usual risks explained", "POIG given").
+- Fill ___ from the dictation. Remove any [?], [CHECK] or (?) markers.
+- If the visit covered more than one appointment type (e.g. recall exam then a filling), write each template's note one after another, separated by a blank line.
+- At the end, add a heading "CHECK BEFORE SAVING" listing, in a few words each, the important template items that were not dictated (e.g. MH, consent, LA batch no., BPE, radiograph justification/grade, NV). Leave it out if nothing important is missing.`;
+}
+const INTRO='You are an experienced UK dental nurse writing a dentist\'s clinical note from their dictation during an appointment. The note will be pasted into Plato dental software as plain text.';
+function tplBlock(ids){return ids.map(id=>byId(id)).filter(Boolean).map(t=>`=== TEMPLATE: ${t.name} ===\n${t.text}`).join('\n\n')+`\n\nDefault LA line: ${LA_DEFAULT}`}
+function prompt(text,ids){
   return `${INTRO}
 
-${rules()}
+${templateRules()}
+
+${styleRules()}
+
+${tplBlock(ids)}
 
 Dictation:
 """
 ${text}
 """`;
 }
-function mergePrompt(note,text){
+function mergePrompt(note,text,ids){
   return `${INTRO}
 
-You already wrote the note below (the dentist may have edited it by hand). The dentist has now dictated some extra things they forgot, from the same check-up. Return the FULL updated note:
+You already wrote the note below (the dentist may have edited it by hand). The dentist has now dictated extra things they forgot, from the same appointment. Return the FULL updated note:
 - Keep everything already in the note exactly as it is, unless the new dictation clearly corrects or replaces it.
-- Put each new item under the right heading, adding a heading in its correct place if it is not there yet.
+- Put each new item on the right line, in the template's order, adding the line if it isn't there yet.
 - Redo the "CHECK BEFORE SAVING" list so it only lists what is still missing (leave it out if nothing is).
 
-${rules()}
+${templateRules()}
+
+${styleRules()}
+
+${tplBlock(ids)}
 
 Current note:
 """
@@ -209,13 +225,36 @@ Extra dictation:
 ${text}
 """`;
 }
+// Step 1: work out which template(s) fit the dictation. Small prompt, so it fits the free tier.
+async function detect(text,write){
+  const list=TEMPLATES.map(t=>`${t.id}: ${t.name}`).join('\n');
+  const p=`A UK dentist dictated the transcript below during one appointment. Which note template(s) fit? Usually one. Use more than one only if clearly different procedures were done in the same visit (e.g. a recall exam and then a filling). If unsure, choose "recall" for check-ups and "emergency" for pain or problem visits.
+
+Templates:
+${list}
+
+Transcript:
+"""
+${text.slice(0,4000)}
+"""
+
+Reply with only the template ids, comma separated, nothing else.`;
+  const r=await write(p);
+  const ids=(r.match(/[a-z_0-9]+/g)||[]).filter(id=>byId(id));
+  return [...new Set(ids)].slice(0,3).length?[...new Set(ids)].slice(0,3):['recall'];
+}
+
+// Appointment type picker (Auto = detect from what you say).
+const typeSel=$('type');
+typeSel.innerHTML='<option value="auto">Auto-detect</option>'+TEMPLATES.map(t=>`<option value="${t.id}">${t.name.replace(/&/g,'&amp;').replace(/</g,'&lt;')}</option>`).join('');
+let lastIds=null;
 
 // Text that has already gone into the note, so later dictation can be added on.
 let usedText='';
 const go=$('go');
 const syncGo=()=>{go.textContent=out.value.trim()?'Update notes':'Make notes'};
 out.addEventListener('input',syncGo);
-$('clear').addEventListener('click',()=>{if(!raw.value){usedText=''};syncGo()});
+$('clear').addEventListener('click',()=>{if(!raw.value){usedText='';lastIds=null;typeSel.value='auto'};syncGo()});
 
 go.onclick=async()=>{
   const all=(raw.value+' '+live.textContent).trim();
@@ -225,13 +264,20 @@ go.onclick=async()=>{
   if(!text){st.textContent=note?'Nothing new to add. Tap the mic and dictate what you missed.':'Dictate or type something first.';return}
   const apiKey=$('ankey').value.trim(), grKey=$('grkey').value.trim();
   if(!apiKey&&!grKey){st.textContent='Add your free Groq key in Settings first.';openSet();return}
-  go.disabled=true;st.textContent=merge?'Adding to your note…':'Writing notes…';
-  const p=merge?mergePrompt(note,text):prompt(text);
+  go.disabled=true;
+  const write=p=>apiKey?claudeWrite(apiKey,p):groqWrite(grKey,p);
   try{
-    const result=apiKey?await claudeWrite(apiKey,p):await groqWrite(grKey,p);
+    let ids;
+    if(typeSel.value!=='auto') ids=[typeSel.value];
+    else if(merge&&lastIds) ids=lastIds;
+    else { st.textContent='Working out the appointment type…'; ids=await detect(all,write); }
+    lastIds=ids;
+    st.textContent=merge?'Adding to your note…':'Writing notes ('+ids.map(i=>byId(i).name.split(' (')[0]).join(' + ')+')…';
+    const p=merge?mergePrompt(note,text,ids):prompt(text,ids);
+    const result=await write(p);
     if(!result){st.textContent='No note came back. Try again.';return}
     out.value=result;usedText=all;copied=false;grow(out);$('copy').disabled=false;syncGo();
-    st.textContent=merge?'Added to your note. Check it, then Copy.':'Done. Check it, edit if needed, then Copy.';
+    st.textContent=(merge?'Added to your note':'Done')+' ('+lastIds.map(i=>byId(i).name.split(' (')[0]).join(' + ')+'). Check it, then Copy.';
   }catch(e){
     const s=e?.status;
     st.textContent=s===401?'Key not accepted. Check it in Settings.':s===429?'Busy, wait a minute and try again.':(e?.message||'Something went wrong.');
@@ -261,9 +307,15 @@ async function claudeWrite(apiKey,p){
 }
 
 // Free note writer: an open model on Groq's free tier.
+function groqBody(p){
+  const model=$('grmodel').value.trim()||'openai/gpt-oss-120b';
+  const b={model,temperature:0.2,max_completion_tokens:4000,messages:[{role:'user',content:p}]};
+  if(model.includes('gpt-oss'))b.reasoning_effort='low';
+  return b;
+}
 async function groqWrite(key,p){
   const r=await fetch(GROQ+'/chat/completions',{method:'POST',headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},
-    body:JSON.stringify({model:$('grmodel').value.trim()||'openai/gpt-oss-120b',temperature:0.2,max_completion_tokens:4000,messages:[{role:'user',content:p}]})});
+    body:JSON.stringify(groqBody(p))});
   if(!r.ok){const t=await r.text();const e=new Error(r.status===401?'Groq key not accepted. Check Settings.':r.status===429?'Free limit reached for now, try again in a minute.':'Note writer error '+r.status+': '+t.slice(0,160));e.status=r.status;throw e}
   const j=await r.json();
   return (j.choices?.[0]?.message?.content||'').replace(/\*\*/g,'').trim();

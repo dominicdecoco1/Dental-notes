@@ -24,8 +24,6 @@
 <p class="lab">Groq API key (free: speech to text and note writer)</p>
 <input type="password" id="grkey" autocomplete="off" placeholder="gsk_...">
 <p class="small" id="keyst">Keys are kept only on this phone. Never share a screenshot of this screen.</p>
-<p class="lab">Template sections, one per line</p>
-<textarea id="secs" rows="10"></textarea>
 <p class="lab">Extra words to listen for (comma separated)</p>
 <input type="text" id="words" placeholder="e.g. Duraphat, Corsodyl, Waterpik">
 <p class="lab">Extra instructions for the note writer</p>
@@ -38,7 +36,6 @@
 <p class="lab">Anthropic key (Claude as note writer, pay as you go)</p>
 <input type="password" id="ankey" autocomplete="off" placeholder="Leave blank to use Groq">
 </details>
-<p class="row"><button class="pill" id="reset">Reset template</button></p>
 </section>
 
 <div class="mic">
@@ -52,6 +49,7 @@
 <div id="live"></div>
 </section>
 
+<label class="typerow"><span>Appointment</span><select id="type"></select></label>
 <button id="go" class="main">Make notes</button>
 <div id="status" role="status"></div>
 
