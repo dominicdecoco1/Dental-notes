@@ -256,11 +256,11 @@ function guidance(ids,text){
 
 After the REMINDERS lines, write a line that starts "CHECKS:" followed by at most ${n} lines, each starting "- " and under 18 words. These are private reminders for the dentist and are NOT part of the note. Only include clinically important points, most important first:
 - a drug, dose, frequency or duration that was said and differs from the guidance (give the guidance regimen)
-- a safety issue raised by something said in the medical history (e.g. anticoagulant: INR/dose timing; antiresorptive: MRONJ risk category; IE high risk: prophylaxis; drug interaction; allergy)
+- a safety issue raised by something said in the medical history (e.g. anticoagulant: INR/physician advice; antiresorptive: MRONJ risk; IE high risk: prophylaxis; drug interaction; allergy)
 - a procedure whose guideline indication or required record was not stated (e.g. 8 removed without a stated indication, radiograph without justification)
 - a recall interval outside the guidance range, or a red flag needing referral
-End each line with a short source in brackets, e.g. (SDCEP), (NICE TA1). Never put a CHECKS point into the note, and never treat guidance as a finding: the note only contains what was said. If nothing is important, write "CHECKS: none".
-${rules?`\nGuidance (paraphrased from ${sg?'Singapore and international':'UK'} guidelines and clinical teaching; use it only for the Rx format and CHECKS):\n${rules}\n`:''}`;
+End each line with a short source in brackets, taken only from the sources named in the guidance below${sg?', e.g. (CDSS 2024), (SDC), (NDCS), (SMJ 2018), (MOH CPG), (HealthHub). Singapore mode: NEVER cite or rely on SDCEP, NICE, FDS, BSP, FGDP, BNF or any other UK guidance; if no Singapore source in the guidance supports a point, leave that point out':', e.g. (SDCEP), (NICE TA1)'}. Never put a CHECKS point into the note, and never treat guidance as a finding: the note only contains what was said. If nothing is important, write "CHECKS: none".
+${rules?`\nGuidance (paraphrased from ${sg?'Singapore and Singapore-endorsed':'UK'} guidelines and clinical teaching; use it only for the Rx format and CHECKS):\n${rules}\n`:''}`;
 }
 const INTRO='You are an experienced dental nurse writing a dentist\'s clinical note from their dictation during an appointment. The note will be pasted into Plato dental software as plain text.';
 // Templates are sent as headings only. Their default values ("all NAD", "No changes", "POIG", drug doses)
@@ -283,7 +283,9 @@ function skeleton(text){
   });
   return out.join('\n');
 }
-function tplBlock(ids){return ids.map(id=>byId(id)).filter(Boolean).map(t=>`=== TEMPLATE LAYOUT: ${t.name} ===\n${skeleton(t.text)}`).join('\n\n')+`\n\nLA line format (use ONLY if LA was given, and only the details said): ${LA_DEFAULT}`}
+// Singapore mode: strip UK guideline names from template wording.
+const sgText=t=>$('region').value!=='sg'?t:t.replace(/\s*\(managed per SDCEP\)/g,'').replace(/\s*\(risk based, NICE CG19\)/g,' (risk based)').replace(/no NICE indication/g,'no indication').replace(/NICE indication/g,'Indication');
+function tplBlock(ids){return ids.map(id=>byId(id)).filter(Boolean).map(t=>`=== TEMPLATE LAYOUT: ${t.name} ===\n${sgText(skeleton(t.text))}`).join('\n\n')+`\n\nLA line format (use ONLY if LA was given, and only the details said): ${LA_DEFAULT}`}
 function prompt(text,ids){
   return `${INTRO}
 
@@ -495,7 +497,7 @@ refresh();
 
 // ---------- Updates ----------
 // The home-screen app can keep an old copy. On open, check version.json (never cached) and reload once if newer.
-const APP_VERSION='12';
+const APP_VERSION='13';
 if($('ver'))$('ver').textContent='Version '+APP_VERSION;
 fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{
   if(v&&v.version&&v.version!==APP_VERSION&&sessionStorage.getItem('reloadedFor')!==v.version){

@@ -37,18 +37,24 @@ They are short paraphrases with a source, not copies of the guidelines. Last rev
 | Dental trauma record and splint times | trauma words | All | IADT 2020 |
 
 ## Singapore-only rules
+In Singapore mode the yellow checks use **only** these rules and may cite only Singapore or Singapore-endorsed sources. No SDCEP, NICE, FDS, BSP, FGDP, BNF or other UK source is sent or cited, and UK guideline names are stripped from the templates.
+
 | Rule | When it is used | Source |
 |---|---|---|
-| Antibiotics: source control first, when to prescribe, 3-7 days, review day 2-3, penicillin +/- metronidazole, Augmentin, allergy options, children | emergency, reviews, infection words | CDSS/AMS *Use of Antibiotics in Dentistry* (Dec 2024) |
-| Endocarditis prophylaxis (AHA 2021 regimen: amoxicillin 2g; cephalexin 2g, azithro/clarithro 500mg or doxycycline 100mg if allergic) | valve, previous IE, congenital heart | CDSS 2024 / AHA 2021 |
+| Antibiotics: source control first, when to prescribe, 3-7 days, review day 2-3, penicillin +/- metronidazole, Augmentin, allergy options, children | emergency, reviews, infection words | CDSS/AMS *Use of Antibiotics in Dentistry* (Dec 2024); doses from HSA product info / National Drug Formulary |
+| Endocarditis prophylaxis (amoxicillin 2g; cephalexin 2g, azithro/clarithro 500mg or doxycycline 100mg if allergic) | valve, previous IE, congenital heart | CDSS 2024 (adopts AHA 2021) |
+| Prosthetic joints, chemotherapy, HIV, transplant | said | CDSS 2024 |
+| Third molars: consent content, antibiotic prophylaxis evidence | 8s, surgical XLA | CDSS 2024; SDC Ethical Code |
+| Blood thinners: check INR, don't stop unless physician says, local haemostasis, tranexamic acid | drug named | National Dental Centre Singapore (SingHealth) |
+| MRONJ risk and extraction/implant advice | antiresorptive, osteoporosis, myeloma | Chan et al., *Singapore Medical Journal* 2018 |
+| Drug cautions (metronidazole and alcohol, NSAID cautions and interactions) | drug or condition named | HealthHub medication leaflets (MOH) |
+| Analgesics: Brufen/Nurofen, Panadol, Ponstan, Arcoxia, Celebrex, Synflex doses | surgery, emergencies, drug named | HSA-registered product information; HealthHub |
+| Oral lesions: non-healing ulcer needs biopsy/referral (NDCS oral medicine, NCCS) | exams, lesion words | NDCS OMFS (SingHealth) |
 | Records, consent, prescribing labels ("For dental treatment only"), chaperone, referral | surgery, preps, emergencies | Singapore Dental Council Ethical Code & Guidelines (2018) |
-| Local analgesics: Ponstan, Arcoxia, Celebrex, Synflex doses | brand or drug named | Product labels; BNF cautions |
-| Prevention: fluoridated water, toothpaste 1000ppm+, first visit by age 1, risk-based recall | recall | HealthHub/HPB |
 | Implants: perio first, smokers, oral bisphosphonates (counsel, CTX), radiotherapy, 2-implant overdenture | implant assessment/placement | MOH/AMS CPG Dental Implants in Edentulism (2012) |
+| Prevention: fluoridated water, toothpaste 1000ppm+, first visit by age 1 | recall | HealthHub / HPB |
 
-Also in both regions now: prosthetic joints, chemotherapy/neutropenia, HIV and transplant patients (CDSS 2024). The third molar rule mentions both views on antibiotics (FDS UK: not routine; CDSS Singapore: pre-op prophylaxis reduces infection).
-
-Singapore has no national recall-interval guideline and no dental equivalent of NICE TA1, so those are left as clinical judgement.
+No Singapore source was found for: DOAC dose timing, dental trauma, dry socket management, antifungal/antiviral regimens, or a recall interval. In Singapore mode the app stays silent on these rather than cite UK guidance.
 
 ## Not included yet (ideas)
 - Orthodontic (IOTN, impacted canines) and denture design rules: only useful once there are ortho templates.
