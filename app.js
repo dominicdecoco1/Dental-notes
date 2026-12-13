@@ -1,7 +1,7 @@
 import Anthropic from "https://esm.sh/@anthropic-ai/sdk@1.20.0";
 import { TEMPLATES, LA_DEFAULT } from "./templates.js";
 import { pickRules, rulesBlock } from "./knowledge.js";
-import { RX, TAGS } from "./prescribing.js";
+import { RX, TAGS, LINKS, SRC_LINKS } from "./prescribing.js";
 
 // Dental words the speech model should listen for.
 const TERMS = ["BPE","caries","amalgam","composite","glass ionomer","mesial","distal","occlusal","buccal","lingual","palatal","incisal","cervical","bitewing","periapical","OPG","gingivitis","periodontitis","recession","furcation","pocketing","calculus","plaque","TMJ","NAD","OHI","interdental","fissure sealant","fluoride varnish","Duraphat","root canal","endodontic","pulpitis","apical periodontitis","crown","onlay","veneer","bridge","implant","denture","extraction","abfraction","attrition","erosion","abrasion","tooth wear","sensitivity","mobility","fracture","overjet","overbite","crossbite","Invisalign","wisdom tooth","pericoronitis","ulcer","leukoplakia","lichen planus","tori","scale and polish","radiograph","grade A","Plato","Augmentin","Ponstan","Arcoxia","Celebrex","Panadol","Brufen","Difflam","Septanest"];
@@ -484,13 +484,15 @@ $('setdone').onclick=()=>{if($('sheet').classList.contains('open'))setb.click()}
 // The search box shows only rows (or whole sections) containing the words typed, and highlights them.
 const esc=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 const tagsFor=d=>TAGS.filter(([re])=>re.test(d)).map(([,w])=>w).join(' ');
-function hl(t,words){let h=esc(t);for(const w of words){if(w.length<2)continue;h=h.replace(new RegExp('('+w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+')','gi'),'<mark>$1</mark>')}return h}
+function hl(t,words){let h=linkify(esc(t));for(const w of words){if(w.length<2)continue;h=h.split(/(<[^>]+>)/).map(x=>x.startsWith('<')?x:x.replace(new RegExp('('+w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+')','gi'),'<mark>$1</mark>')).join('')}return h}
+// "(CDSS)", "(HealthHub NSAIDs)" etc. become coloured links to the source.
+function linkify(h){return h.replace(/\(([^()]{2,40})\)/g,(m,k)=>LINKS[k]?`<a class="src" href="${LINKS[k]}" target="_blank" rel="noopener">${k.replace(/ (NSAIDs|metronidazole)$/,'')}</a>`:m)}
 function showRx(){
   const r=RX[$('region').value==='sg'?'sg':'uk'];
   const q=$('rxq').value.trim().toLowerCase(), words=q.split(/\s+/).filter(Boolean);
   const hit=t=>words.every(w=>t.toLowerCase().includes(w));
   $('rxtitle').textContent=r.title;
-  $('rxsrc').textContent='Sources: '+r.src;
+  $('rxsrc').innerHTML='Sources: '+esc(r.src)+'<br>'+SRC_LINKS[$('region').value==='sg'?'sg':'uk'].map(([t,u])=>`<a class="src" href="${u}" target="_blank" rel="noopener">${esc(t)}</a>`).join(' ');
   let shown=0;
   const html=r.groups.map(g=>{
     const head=g.name+' '+(g.note||'');
@@ -525,7 +527,7 @@ refresh();
 
 // ---------- Updates ----------
 // The home-screen app can keep an old copy. On open, check version.json (never cached) and reload once if newer.
-const APP_VERSION='16';
+const APP_VERSION='17';
 if($('ver'))$('ver').textContent='Version '+APP_VERSION;
 fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{
   if(v&&v.version&&v.version!==APP_VERSION&&sessionStorage.getItem('reloadedFor')!==v.version){

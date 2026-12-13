@@ -5,25 +5,25 @@
 export const RX = {
  sg: {
   title: 'Singapore prescribing (adults)',
-  src: 'Choice, indications and duration: CDSS/AMS "Use of Antibiotics in Dentistry" (Dec 2024), which adopts AHA 2021 for endocarditis. Doses: HSA-registered product information / Singapore National Drug Formulary (ndf.gov.sg). Cautions: HealthHub medication leaflets. SDC: label "For dental treatment only" and explain purpose, contraindications and side effects.',
+  src: 'Choice, indications and duration: CDSS/AMS "Use of Antibiotics in Dentistry" (Dec 2024), which adopts AHA 2021 for endocarditis. Doses: HSA-registered product information / Singapore National Drug Formulary (ndf.gov.sg). Cautions: HealthHub medication leaflets. SDC Ethical Code: label "For dental treatment only" and explain purpose, contraindications and side effects.',
   groups: [
-   {name:'Antibiotics', note:'Only with systemic signs (fever, malaise, spreading cellulitis, trismus, dysphagia, lymph nodes) or when drainage is not possible. Remove the cause first. 3-7 days, review at day 2-3. Not for pulpitis, localised abscess without systemic signs, dry socket or routine XLA.', rows:[
+   {name:'Antibiotics', note:'Only with systemic signs (fever, malaise, spreading cellulitis, trismus, dysphagia, lymph nodes) or when drainage is not possible. Remove the cause first. 3-7 days, review at day 2-3. Not for pulpitis, localised abscess without systemic signs, dry socket or routine XLA (CDSS).', rows:[
     ['Amoxicillin 500mg caps','1 TDS x 5/7 (15)','First choice (CDSS). Check penicillin allergy. Severe: 1g TDS.'],
     ['Co-amoxiclav (Augmentin) 625mg tabs','1 TDS x 5/7 (15)','Penicillin. Augmentin 1g BD also licensed. Diarrhoea, liver caution.'],
-    ['Metronidazole (Flagyl) 400mg tabs','1 TDS x 5/7 (15)','Add to amoxicillin for spreading infection, or alone for pericoronitis/necrotising gingivitis. No alcohol during and 3 days after. Interacts with warfarin.'],
+    ['Metronidazole (Flagyl) 400mg tabs','1 TDS x 5/7 (15)','Add to amoxicillin for spreading infection, or alone for pericoronitis/necrotising gingivitis. No alcohol during and 3 days after (HealthHub metronidazole). Interacts with warfarin.'],
     ['Cephalexin (Keflex) 500mg caps','1 QDS x 5/7 (20)','Penicillin allergy WITHOUT anaphylaxis, angioedema or urticaria (CDSS).'],
     ['Azithromycin (Zithromax) 500mg tabs','1 OD x 3/7 (3)','When penicillins and cephalosporins both contraindicated (CDSS). QT caution.'],
     ['Clarithromycin (Klacid) 250mg tabs','1 BD x 7/7 (14)','Alternative macrolide. Not with statins or warfarin. QT caution.'],
     ['Doxycycline 100mg caps','2 stat, then 1 OD x 5/7 (7)','Multiple allergies. Not in pregnancy; children only short courses (CDSS). Take upright with water.'],
     ['Clindamycin 150mg caps','2 QDS x 5/7 (40)','Severe infection with allergy only. C. difficile diarrhoea risk. Avoid in children (CDSS).'],
    ]},
-   {name:'Endocarditis prophylaxis', note:'Highest-risk cardiac patients only (prosthetic/repaired valve, previous IE, certain congenital heart disease) for procedures manipulating gingiva or periapex or perforating mucosa. Single dose 30-60 min before (CDSS 2024 / AHA 2021).', rows:[
+   {name:'Endocarditis prophylaxis', note:'Highest-risk cardiac patients only (prosthetic/repaired valve, previous IE, certain congenital heart disease) for procedures manipulating gingiva or periapex or perforating mucosa. Single dose 30-60 min before (CDSS 2024).', rows:[
     ['Amoxicillin 500mg caps','4 caps (2g) stat, 30-60 min pre-op (4)','Child 50mg/kg.'],
     ['Cephalexin 500mg caps','4 caps (2g) stat (4)','Penicillin allergy without anaphylaxis/angioedema/urticaria. Child 50mg/kg.'],
     ['Azithromycin or clarithromycin 500mg','1 tab (500mg) stat (1)','Penicillin allergy. Child 15mg/kg.'],
     ['Doxycycline 100mg','1 cap (100mg) stat (1)','Penicillin allergy. Not in pregnancy.'],
    ]},
-   {name:'Painkillers', note:'NSAID cautions (HealthHub): stomach ulcer/bleeding, asthma, kidney or heart disease, stroke, blood thinners, ACE inhibitors/ARBs, diuretics, oral steroids, pregnancy.', rows:[
+   {name:'Painkillers', note:'NSAID cautions (HealthHub NSAIDs): stomach ulcer/bleeding, asthma, kidney or heart disease, stroke, blood thinners, ACE inhibitors/ARBs, diuretics, oral steroids, pregnancy.', rows:[
     ['Paracetamol (Panadol) 500mg tabs','2 QDS PRN x 5/7 (40)','Max 4g/day. Liver disease, heavy alcohol: lower dose. No other paracetamol products.'],
     ['Ibuprofen (Brufen/Nurofen) 400mg tabs','1 TDS after food x 5/7 (15)','Up to QDS, max 2.4g/day. Best combined with paracetamol after XLA.'],
     ['Mefenamic acid (Ponstan) 500mg tabs','1 TDS after food x 5/7 (15)','Max 7 days. NSAID cautions.'],
@@ -49,7 +49,7 @@ export const RX = {
   title: 'UK prescribing (adults)',
   src: 'SDCEP Drug Prescribing for Dentistry 3rd ed (2016, updated 2021) and sdcepdentalprescribing.nhs.scot; SDCEP Antibiotic Prophylaxis against Infective Endocarditis 2nd ed (2026); NICE CG64; Delivering Better Oral Health (2021); BNF. Check the BNF for current details.',
   groups: [
-   {name:'Antibiotics', note:'Only for spreading infection or systemic signs, or when drainage is not possible. Local measures first. Review at day 3. Not for pulpitis or dry socket.', rows:[
+   {name:'Antibiotics', note:'Only for spreading infection or systemic signs, or when drainage is not possible. Local measures first. Review at day 3. Not for pulpitis or dry socket (SDCEP).', rows:[
     ['Phenoxymethylpenicillin 250mg tabs','2 tabs (500mg) QDS x 5/7 (40)','First line. Severe: 1g QDS.'],
     ['Amoxicillin 500mg caps','1 TDS x 5/7 (15)','If QDS dosing is a problem. Severe: 1g TDS.'],
     ['Metronidazole 400mg tabs','1 TDS x 5/7 (15)','Penicillin allergy, or added for spreading infection. Pericoronitis/necrotising gingivitis: x 3/7 (9). No alcohol. Not with warfarin.'],
@@ -94,3 +94,21 @@ export const TAGS = [
  [/triamcinolone/i,'steroid ulcer aphthous lichen planus'],
  [/fluoride/i,'caries decay prevention toothpaste'],
 ];
+
+// Source tags in brackets become coloured links. Key = text inside the brackets.
+const CDSS_URL='https://www.ams.edu.sg/view-pdf.aspx?file=media%5c7397_fi_330.pdf&ofile=Use+of+Antibiotics+in+Dentistry+v.12122024.pdf';
+export const LINKS = {
+ 'CDSS': CDSS_URL,
+ 'CDSS 2024': CDSS_URL,
+ 'HealthHub NSAIDs': 'https://healthhub.sg/a-z/medications/non-steroidal-anti-inflammatory-drugs-oral',
+ 'HealthHub metronidazole': 'https://www.healthhub.sg/a-z/medications/metronidazole',
+ 'ndf.gov.sg': 'https://www.ndf.gov.sg',
+ 'SDCEP': 'https://sdcepdentalprescribing.nhs.scot/',
+ 'SDCEP 2026': 'https://www.antibioticprophylaxis.sdcep.org.uk/',
+ 'NICE CG64': 'https://www.nice.org.uk/guidance/cg64',
+};
+// Links for the sources line at the bottom of each table.
+export const SRC_LINKS = {
+ sg: [['CDSS Use of Antibiotics in Dentistry 2024', CDSS_URL], ['SDC Ethical Code', 'https://isomer-user-content.by.gov.sg/76/1e20f689-b063-4ed6-af4e-6e5e2e41e6cc/final-sdc-eceg-2018.pdf'], ['National Drug Formulary', 'https://www.ndf.gov.sg'], ['HealthHub NSAIDs', 'https://healthhub.sg/a-z/medications/non-steroidal-anti-inflammatory-drugs-oral'], ['HealthHub metronidazole', 'https://www.healthhub.sg/a-z/medications/metronidazole']],
+ uk: [['SDCEP Drug Prescribing', 'https://sdcepdentalprescribing.nhs.scot/'], ['SDCEP IE prophylaxis 2026', 'https://www.antibioticprophylaxis.sdcep.org.uk/'], ['NICE CG64', 'https://www.nice.org.uk/guidance/cg64'], ['BNF', 'https://bnf.nice.org.uk/']],
+};
