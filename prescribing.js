@@ -82,3 +82,15 @@ export const RX = {
   ],
  },
 };
+
+// Extra search words, so a search finds a row even when the word isn't printed (e.g. "herpes", "painkiller").
+export const TAGS = [
+ [/amoxicillin|augmentin|co-amoxiclav|metronidazole|cephalexin|azithromycin|clarithromycin|doxycycline|clindamycin|phenoxymethylpenicillin/i,'antibiotic antibiotics infection abscess swelling cellulitis pericoronitis penicillin'],
+ [/paracetamol|ibuprofen|mefenamic|etoricoxib|celecoxib|naproxen|diclofenac/i,'painkiller painkillers analgesic analgesia pain toothache post-op'],
+ [/ibuprofen|mefenamic|etoricoxib|celecoxib|naproxen|diclofenac/i,'nsaid nsaids anti-inflammatory'],
+ [/aciclovir/i,'antiviral antivirals herpes cold sore shingles gingivostomatitis virus'],
+ [/nystatin|miconazole|fluconazole/i,'antifungal antifungals candida candidosis thrush fungal denture stomatitis angular cheilitis'],
+ [/chlorhexidine|benzydamine/i,'mouthwash rinse ulcer sore gums'],
+ [/triamcinolone/i,'steroid ulcer aphthous lichen planus'],
+ [/fluoride/i,'caries decay prevention toothpaste'],
+];
