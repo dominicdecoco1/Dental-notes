@@ -2,6 +2,7 @@ import Anthropic from "https://esm.sh/@anthropic-ai/sdk@1.20.0";
 import { TEMPLATES, LA_DEFAULT } from "./templates.js";
 import { pickRules, rulesBlock } from "./knowledge.js";
 import { RX, TAGS, LINKS, SRC_LINKS } from "./prescribing.js";
+import { DISEASES } from "./diseases.js";
 
 // Dental words the speech model should listen for.
 const TERMS = ["BPE","caries","amalgam","composite","glass ionomer","mesial","distal","occlusal","buccal","lingual","palatal","incisal","cervical","bitewing","periapical","OPG","gingivitis","periodontitis","recession","furcation","pocketing","calculus","plaque","TMJ","NAD","OHI","interdental","fissure sealant","fluoride varnish","Duraphat","root canal","endodontic","pulpitis","apical periodontitis","crown","onlay","veneer","bridge","implant","denture","extraction","abfraction","attrition","erosion","abrasion","tooth wear","sensitivity","mobility","fracture","overjet","overbite","crossbite","Invisalign","wisdom tooth","pericoronitis","ulcer","leukoplakia","lichen planus","tori","scale and polish","radiograph","grade A","Plato","Augmentin","Ponstan","Arcoxia","Celebrex","Panadol","Brufen","Difflam","Septanest"];
@@ -509,6 +510,25 @@ $('rxb').onclick=()=>{closeMenu();openRx()};
 $('rxclose').onclick=()=>{$('rxsheet').hidden=true};
 $('rxbody').addEventListener('click',async e=>{const b=e.target.closest('.rxcopy');if(!b)return;try{await navigator.clipboard.writeText(b.dataset.rx);st.textContent='Copied: '+b.dataset.rx}catch{st.textContent=b.dataset.rx}});
 $('region').addEventListener('change',()=>{if(!$('rxsheet').hidden)showRx()});
+// Oral diseases tab: searchable list, treatment shown for the current region.
+function showDz(){
+  const sg=$('region').value==='sg', reg=sg?'sg':'uk';
+  const q=$('dzq').value.trim().toLowerCase(), words=q.split(/\s+/).filter(Boolean);
+  const txt=d=>[d.name,d.group,d.tags,d.looks,d.tx.all,d.tx[reg]||'',typeof d.refer==='object'?d.refer[reg]:(d.refer||'')].join(' ');
+  const list=DISEASES.filter(d=>words.every(w=>txt(d).toLowerCase().includes(w)));
+  $('dzbody').innerHTML=list.length?list.map(d=>{
+    const refer=typeof d.refer==='object'?d.refer[reg]:d.refer;
+    return `<details class="dz"${words.length&&list.length<=3?' open':''}><summary><b>${hl(d.name,words)}</b><span class="dzg">${esc(d.group)}</span></summary>
+<p><span class="dzl">Looks like</span>${hl(d.looks,words)}</p>
+<p><span class="dzl">Treatment</span>${hl(d.tx.all,words)}${d.tx[reg]?' '+hl(d.tx[reg],words):''}</p>
+${refer?`<p><span class="dzl">Refer if</span>${hl(refer,words)}</p>`:''}
+<p>${d.photos.map(([t,u])=>`<a class="src" href="${esc(u)}" target="_blank" rel="noopener">Photos: ${esc(t)}</a>`).join(' ')}</p></details>`}).join('')
+  :`<p class="rxnote" style="margin-top:14px">Nothing matches "${esc(q)}".</p>`;
+}
+$('dzb').onclick=()=>{closeMenu();$('dzq').value='';showDz();$('dzsheet').hidden=false;$('dzsheet').scrollIntoView({behavior:'smooth'})};
+$('dzclose').onclick=()=>{$('dzsheet').hidden=true};
+$('dzq').addEventListener('input',showDz);
+$('region').addEventListener('change',()=>{if(!$('dzsheet').hidden)showDz()});
 $('typeit').onclick=()=>{closeMenu();typing=true;refresh();$('said').open=true;raw.focus()};
 function refresh(){
   const hasNote=!!out.value.trim(), hasRaw=!!raw.value.trim();
@@ -527,7 +547,7 @@ refresh();
 
 // ---------- Updates ----------
 // The home-screen app can keep an old copy. On open, check version.json (never cached) and reload once if newer.
-const APP_VERSION='17';
+const APP_VERSION='18';
 if($('ver'))$('ver').textContent='Version '+APP_VERSION;
 fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{
   if(v&&v.version&&v.version!==APP_VERSION&&sessionStorage.getItem('reloadedFor')!==v.version){

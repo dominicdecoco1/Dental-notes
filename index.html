@@ -15,7 +15,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=4">
 <link rel="icon" type="image/png" href="icon-512.png">
-<link rel="stylesheet" href="style.css?v=17">
+<link rel="stylesheet" href="style.css?v=18">
 </head>
 <body>
 <main>
@@ -25,6 +25,7 @@
 <button id="paste">Paste from Watch</button>
 <button id="typeit">Type instead</button>
 <button id="rxb">Prescribing</button>
+<button id="dzb">Oral diseases</button>
 <button id="setb" aria-expanded="false">Settings</button>
 </div></div></div>
 
@@ -34,6 +35,14 @@
 <p class="small">Tap a prescription to copy it.</p>
 <div id="rxbody"></div>
 <p class="small" id="rxsrc"></p>
+</section>
+
+<section class="card" id="dzsheet" hidden>
+<p class="lab"><span>Common oral diseases</span><button class="pill" id="dzclose">Close</button></p>
+<input type="search" id="dzq" placeholder="Search: herpes, white patch, denture…" autocomplete="off" aria-label="Search oral diseases">
+<p class="small">Tap a condition to open it. Photos open on DermNet or an image search.</p>
+<div id="dzbody"></div>
+<p class="small">From your oral medicine notes. Drug doses match the Prescribing tab for your region. Clinical judgement first.</p>
 </section>
 
 <section class="card" id="sheet">
@@ -87,6 +96,6 @@
 
 <p class="fine" id="fine">No names, DOBs or NHS numbers. Nothing about patients is saved on this phone.</p>
 </main>
-<script type="module" src="app.js?v=17"></script>
+<script type="module" src="app.js?v=18"></script>
 </body>
 </html>
