@@ -272,7 +272,7 @@ function skeleton(text){
     const m=s.match(/^(.{1,80}?)(- |: |:$|-$)/);
     if(!m)return; // statement lines ("Pt understood and verbal consent given") are defaults: drop
     let lab=m[1].replace(/\s*\(?tooth ___.*$/,'').replace(/___/g,'').trim();
-    lab=lab.replace(/^Medical History checked today$/,'MH');
+    lab=lab.replace(/^Medical History checked today$/,'MH').replace(/^Charting updated\. /,'');
     out.push(lab+m[2].trim());
   });
   return out.join('\n');
@@ -344,14 +344,30 @@ const typeSel=$('type');
 typeSel.innerHTML='<option value="auto">Auto-detect</option>'+TEMPLATES.map(t=>`<option value="${t.id}">${t.name.replace(/&/g,'&amp;').replace(/</g,'&lt;')}</option>`).join('');
 let lastIds=null;
 
+// Remove headings that were left empty, and lone "-" lines.
+function tidy(note){
+  const L=note.split('\n').map(l=>l.replace(/\s+$/,''));
+  const isItem=l=>/^\s*-\s*\S/.test(l);
+  const out=[];
+  for(let i=0;i<L.length;i++){
+    const l=L[i];
+    if(/^\s*-\s*$/.test(l))continue;
+    if(i>0&&/^[^-\s][^:]{0,80}?(:|-)$/.test(l.trim())){
+      let j=i+1;while(j<L.length&&/^\s*-?\s*$/.test(L[j]))j++;
+      if(!(j<L.length&&isItem(L[j])))continue;
+    }
+    out.push(l);
+  }
+  return out.join('\n').replace(/\n{3,}/g,'\n\n').trim();
+}
 // The note writer returns the note, then "REMINDERS:" and "CHECKS:" lines. Those are shown in a
 // separate box under the note and never copied.
 function splitChecks(t){
   t=t||'';
   const re=/(^|\n)\s*(REMINDERS|CHECKS|Missing)\s*:/i;
   const m=t.match(re);
-  if(!m)return{note:t.trim(),reminders:[],checks:[]};
-  const note=t.slice(0,m.index).trim();
+  if(!m)return{note:tidy(t),reminders:[],checks:[]};
+  const note=tidy(t.slice(0,m.index));
   const reminders=[],checks=[];let cur=reminders;
   for(let line of t.slice(m.index).split('\n')){
     const h=line.match(/^\s*(REMINDERS|CHECKS|Missing)\s*:\s*(.*)$/i);
@@ -465,3 +481,13 @@ $('region').addEventListener('change',refresh);
 $('redo').onclick=()=>{usedText='';out.value='';refresh();go.click()};
 typeSel.addEventListener('change',()=>{if(out.value.trim()&&raw.value.trim()){usedText='';out.value='';refresh();go.click()}});
 refresh();
+
+// ---------- Updates ----------
+// The home-screen app can keep an old copy. On open, check version.json (never cached) and reload once if newer.
+const APP_VERSION='11';
+if($('ver'))$('ver').textContent='Version '+APP_VERSION;
+fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{
+  if(v&&v.version&&v.version!==APP_VERSION&&sessionStorage.getItem('reloadedFor')!==v.version){
+    sessionStorage.setItem('reloadedFor',v.version);location.replace(location.pathname+'?v='+v.version);
+  }
+}).catch(()=>{});
