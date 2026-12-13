@@ -47,7 +47,7 @@ $('paste').onclick=async()=>{
   catch{raw.focus();st.textContent='Press and hold in the box, then Paste.'}
 };
 $('copy').onclick=async()=>{
-  try{await navigator.clipboard.writeText(out.value);copied=true;st.textContent='Copied. Paste into Plato, then tap Next patient.'}
+  try{await navigator.clipboard.writeText(out.value);copied=true;st.textContent='Copied. Paste into your notes, then tap Next patient.'}
   catch{out.focus();out.select();st.textContent='Text selected: press and hold, then Copy.'}
 };
 
