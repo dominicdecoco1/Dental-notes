@@ -177,13 +177,13 @@ function styleRules(){
 function templateRules(){
   return `How to use the template(s):
 - Follow the template's layout, line order and wording ("Heading- finding" lines, dash lists, "Tx today:", "NV:"), filled in from the dictation and shortened per the style rules.
-- Header line: keep "BB/___ PRESENT S___" (or "BB/___ present" + "SURGERY ___"), filling the nurse's initials and surgery number only if said.
+- Do NOT write a staff/surgery header (e.g. "BB/___ present", "SURGERY") or a "capacity and consent confirmed for appointment" line, and leave out "pt happy". Start with the appointment title line.
 - Where options are split by " / ", keep only the one that applies.
 - NEVER record anything that was not said: no exam finding, test, result, material, batch number, dose, consent or advice that the dictation does not support. Delete template lines that weren't covered rather than leaving them blank or assuming the default.
 - Exception: a standard list (risks explained, POIG/post-op advice, OHI, denture care) may be kept in full when the dictation says it was given (e.g. "usual risks explained", "POIG given").
 - Fill ___ from the dictation. Remove any [?], [CHECK] or (?) markers.
 - If the visit covered more than one appointment type (e.g. recall exam then a filling), write each template's note one after another, separated by a blank line.
-- At the end, add a heading "CHECK BEFORE SAVING" listing, in a few words each, the important template items that were not dictated (e.g. MH, consent, LA batch no., BPE, radiograph justification/grade, NV). Leave it out if nothing important is missing.`;
+- At the end, add a heading "CHECK BEFORE SAVING" listing, in a few words each, the important template items that were not dictated (e.g. MH, treatment consent, LA batch no., BPE, radiograph justification/grade, NV). Leave it out if nothing important is missing.`;
 }
 const INTRO='You are an experienced UK dental nurse writing a dentist\'s clinical note from their dictation during an appointment. The note will be pasted into Plato dental software as plain text.';
 function tplBlock(ids){return ids.map(id=>byId(id)).filter(Boolean).map(t=>`=== TEMPLATE: ${t.name} ===\n${t.text}`).join('\n\n')+`\n\nDefault LA line: ${LA_DEFAULT}`}
