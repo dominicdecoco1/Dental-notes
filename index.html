@@ -15,7 +15,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=4">
 <link rel="icon" type="image/png" href="icon-512.png">
-<link rel="stylesheet" href="style.css?v=26">
+<link rel="stylesheet" href="style.css?v=27">
 </head>
 <body>
 <main>
@@ -61,6 +61,10 @@
 <p class="small" id="keyst">Keys are kept only on this phone. Never share a screenshot of this screen.</p>
 <p class="lab">Region (note style)</p>
 <select id="region"><option value="uk">UK (full notes, BPE)</option><option value="sg">Singapore (shorter notes, no BPE)</option></select>
+<p class="lab">My LA lines (one per line)</p>
+<textarea id="lalines" rows="3" placeholder="e.g. LA: Septanest 4% 1:100k, 1 cart IDB + 1 cart buccal inf, BN ___
+LA: Lignospan 2% 1:80k, 1 cart buccal inf, BN ___"></textarea>
+<p class="small">Used whenever you say LA was given, and shown as one-tap buttons under each note.</p>
 <p class="lab">Extra words to listen for (comma separated)</p>
 <input type="text" id="words" placeholder="e.g. Duraphat, Corsodyl, Waterpik">
 <p class="lab">Extra instructions for the note writer</p>
@@ -87,6 +91,7 @@
 <section class="card" id="notecard" hidden>
 <p class="lab"><span>Notes for copying</span><select id="type" aria-label="Appointment type"></select></p>
 <textarea id="out" placeholder="Your dental note will appear here. Edit before copying if needed."></textarea>
+<div id="lachips" class="chips" hidden></div>
 </section>
 <section class="card checks" id="checks" hidden>
 <p class="lab"><span>Reminders (not copied)</span></p>
@@ -106,6 +111,6 @@
 
 <p class="fine" id="fine">No names, DOBs or NHS numbers. Nothing about patients is saved on this phone.</p>
 </main>
-<script type="module" src="app.js?v=26"></script>
+<script type="module" src="app.js?v=27"></script>
 </body>
 </html>

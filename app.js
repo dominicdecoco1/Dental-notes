@@ -13,7 +13,7 @@ const $ = id => document.getElementById(id);
 const raw=$('raw'), out=$('out'), st=$('status'), live=$('live'), mic=$('mic');
 const get=(k,d)=>{try{return localStorage.getItem(k)??d}catch{return d}};
 const put=(k,v)=>{try{localStorage.setItem(k,v)}catch{}};
-const fields={region:'uk',grkey:'',dgkey:'',ankey:'',words:'',extra:'',grmodel:'openai/gpt-oss-120b'};
+const fields={region:'uk',grkey:'',dgkey:'',ankey:'',words:'',lalines:'',extra:'',grmodel:'openai/gpt-oss-120b'};
 // Settings are saved in two places on the phone (localStorage + IndexedDB) so the key survives app restarts.
 const idb=(()=>{try{const r=indexedDB.open('ednotes',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');return new Promise(ok=>{r.onsuccess=()=>ok(r.result);r.onerror=()=>ok(null)})}catch{return Promise.resolve(null)}})();
 const idbPut=async(k,v)=>{const db=await idb;if(!db)return;try{db.transaction('kv','readwrite').objectStore('kv').put(v,k)}catch{}};
@@ -288,7 +288,9 @@ function skeleton(text){
 }
 // Singapore mode: strip UK guideline names from template wording.
 const sgText=t=>$('region').value!=='sg'?t:t.replace(/\s*\(managed per SDCEP\)/g,'').replace(/\s*\(risk based, NICE CG19\)/g,' (risk based)').replace(/no NICE indication/g,'no indication').replace(/NICE indication/g,'Indication');
-function tplBlock(ids){return ids.map(id=>byId(id)).filter(Boolean).map(t=>`=== TEMPLATE LAYOUT: ${t.name} ===\n${sgText(skeleton(t.text))}`).join('\n\n')+`\n\nLA line format (use ONLY if LA was given, and only the details said): ${LA_DEFAULT}`}
+function tplBlock(ids){return ids.map(id=>byId(id)).filter(Boolean).map(t=>`=== TEMPLATE LAYOUT: ${t.name} ===\n${sgText(skeleton(t.text))}`).join('\n\n')+laBlock()}
+const laLines=()=>$('lalines').value.split('\n').map(x=>x.trim()).filter(Boolean);
+function laBlock(){const l=laLines();return l.length?`\n\nThe dentist's usual LA lines (use ONLY if LA was given: copy the line that matches what was said, change only details the dentist stated, leave unstated blanks as ___):\n${l.join('\n')}`:`\n\nLA line format (use ONLY if LA was given, and only the details said): ${LA_DEFAULT}`}
 function prompt(text,ids){
   return `${INTRO}
 
@@ -576,10 +578,21 @@ refresh();
 
 // ---------- Updates ----------
 // The home-screen app can keep an old copy. On open, check version.json (never cached) and reload once if newer.
-const APP_VERSION='26';
+const APP_VERSION='27';
 if($('ver'))$('ver').textContent='Version '+APP_VERSION;
 fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{
   if(v&&v.version&&v.version!==APP_VERSION&&sessionStorage.getItem('reloadedFor')!==v.version){
     sessionStorage.setItem('reloadedFor',v.version);location.replace(location.pathname+'?v='+v.version);
   }
 }).catch(()=>{});
+
+// ---------- One-tap LA lines (Settings > My LA lines) ----------
+function drawLA(){
+  const box=$('lachips'),l=laLines();box.innerHTML='';
+  for(const line of l){const b=document.createElement('button');b.className='pill';b.textContent='+ '+(line.length>34?line.slice(0,32)+'…':line);b.title=line;
+    b.onclick=()=>{const t=out.value.replace(/\s+$/,'');const m=t.match(/\n\s*NV\s*[:-][^\n]*$/i);
+      out.value=m?t.slice(0,m.index)+'\n'+line+t.slice(m.index):(t?t+'\n':'')+line;out.dispatchEvent(new Event('input'));grow(out)};
+    box.appendChild(b)}
+  box.hidden=!l.length;
+}
+$('lalines').addEventListener('input',drawLA);drawLA();setTimeout(drawLA,500);
