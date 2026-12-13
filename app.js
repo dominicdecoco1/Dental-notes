@@ -53,7 +53,7 @@ $('copy').onclick=async()=>{
 };
 
 let on=false, wake=null, pending=0;
-function ui(state){on=state;mic.classList.toggle('on',on);mic.setAttribute('aria-label',on?'Stop listening':'Start listening');$('micl').textContent=on?'Listening… tap to stop and build the note':(out.value.trim()?'Tap to add anything you missed':'Tap to start. Your note builds when you stop.')}
+function ui(state){on=state;setTimeout(showLive,0);mic.classList.toggle('on',on);mic.setAttribute('aria-label',on?'Stop listening':'Start listening');$('micl').textContent=on?'Listening… tap to stop and build the note':(out.value.trim()?'Tap to add anything you missed':'Tap to start. Your note builds when you stop.')}
 function addText(t){t=t.trim();if(!t)return;raw.value+=(raw.value&&!/\s$/.test(raw.value)?' ':'')+t+' ';grow(raw);refresh()}
 async function keepAwake(){try{wake=await navigator.wakeLock?.request('screen')}catch{}}
 function letSleep(){try{wake&&wake.release()}catch{};wake=null}
@@ -64,16 +64,29 @@ mic.onclick=()=>{
   else {st.textContent='Add your free Groq key in Settings first.';openSet()}
 };
 
-// ---------- Listening (default, free): record in 30 s chunks -> Groq Whisper large v3 ----------
-let rec=null, recStream=null, chunkTimer=null;
-const CHUNK_MS=30000;
+// ---------- Listening (default, free): phrase-by-phrase -> Groq Whisper large v3 ----------
+// The mic is cut into short phrases at natural pauses, so words appear a second or two after you say them.
+let rec=null, recStream=null, vadCtx=null, vadTimer=null, seq=0, nextSeq=0;
+const done=new Map();
 function whisperPrompt(){
-  // Whisper uses this as spelling context (max ~224 tokens).
-  return 'Dental appointment dictation using FDI tooth numbers. '+words().join(', ')+'.';
+  // Whisper uses this as spelling context (max ~224 tokens): dental words plus the end of what was just said.
+  const tail=raw.value.slice(-200);
+  return ('Dental appointment dictation. '+words().join(', ')+'. '+tail).slice(-850);
 }
-async function transcribe(blob){
-  if(blob.size<2000)return;
-  pending++;live.textContent='Transcribing…';
+function flush(){
+  // Add finished phrases in the order they were spoken, even if replies come back out of order.
+  while(done.has(nextSeq)){addText(done.get(nextSeq));done.delete(nextSeq);nextSeq++}
+  showLive();
+}
+function showLive(){
+  if(!on&&!pending){live.textContent='';return}
+  const t=raw.value.trim();
+  live.textContent=(t?'…'+t.slice(-260):'')+(pending?' ●':'');
+}
+async function transcribe(blob,n){
+  if(blob.size<1500){done.set(n,'');flush();return}
+  pending++;showLive();
+  let text='';
   try{
     const ext=blob.type.includes('mp4')?'m4a':blob.type.includes('ogg')?'ogg':'webm';
     const fd=new FormData();
@@ -81,34 +94,58 @@ async function transcribe(blob){
     fd.append('model','whisper-large-v3');
     fd.append('language','en');
     fd.append('temperature','0');
-    fd.append('prompt',whisperPrompt().slice(0,850));
+    fd.append('prompt',whisperPrompt());
     const r=await fetch(GROQ+'/audio/transcriptions',{method:'POST',headers:{Authorization:'Bearer '+$('grkey').value.trim()},body:fd});
     if(!r.ok)throw new Error(r.status===401?'Groq key not accepted. Check Settings.':r.status===429?'Free limit reached for now, try again shortly.':'Transcription error '+r.status);
-    addText((await r.json()).text||'');
+    text=(await r.json()).text||'';
+    // Whisper sometimes "hears" these in silence.
+    if(/^\s*(thank you\.?|thanks for watching\.?|you\.?|\.)\s*$/i.test(text))text='';
   }catch(e){st.textContent=e.message||'Could not reach Groq.'}
-  finally{pending--;if(!pending)live.textContent=''}
+  finally{pending--;done.set(n,text);flush()}
 }
 function newRecorder(){
   const type=['audio/mp4','audio/webm;codecs=opus','audio/webm'].find(t=>window.MediaRecorder&&MediaRecorder.isTypeSupported(t));
   const r=new MediaRecorder(recStream,type?{mimeType:type}:undefined);
-  const parts=[];
+  const parts=[], n=seq++;
+  r.speech=false; r.t0=Date.now();
   r.ondataavailable=e=>{if(e.data&&e.data.size)parts.push(e.data)};
-  r.onstop=()=>transcribe(new Blob(parts,{type:r.mimeType||type||'audio/mp4'}));
+  r.onstop=()=>{ if(r.speech) transcribe(new Blob(parts,{type:r.mimeType||type||'audio/mp4'}),n); else {done.set(n,'');flush()} };
   r.start();
   return r;
 }
+function cut(){ if(rec&&rec.state==='recording'){rec.stop();rec=newRecorder()} }
 async function grStart(){
   try{recStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,channelCount:1}})}
   catch{st.textContent='Microphone not allowed. Check Settings > Safari > Microphone.';return}
+  seq=0;nextSeq=0;done.clear();
   rec=newRecorder();
-  // Each 30 s, close the current chunk and start a new one so text appears as you go.
-  chunkTimer=setInterval(()=>{if(rec&&rec.state==='recording'){rec.stop();rec=newRecorder()}},CHUNK_MS);
-  await keepAwake();ui(true);st.textContent='';
+  // Simple voice detection: cut a phrase after ~0.7 s of quiet, or at 15 s.
+  try{
+    vadCtx=new (window.AudioContext||window.webkitAudioContext)();
+    await vadCtx.resume();
+    const an=vadCtx.createAnalyser();an.fftSize=1024;
+    vadCtx.createMediaStreamSource(recStream).connect(an);
+    const buf=new Float32Array(an.fftSize);
+    let floor=0.01, quiet=0;
+    vadTimer=setInterval(()=>{
+      if(!rec)return;
+      an.getFloatTimeDomainData(buf);
+      let s=0;for(let i=0;i<buf.length;i++)s+=buf[i]*buf[i];
+      const rms=Math.sqrt(s/buf.length);
+      floor=Math.min(Math.max(rms,0.002),floor*1.002+0.00002);
+      const talking=rms>Math.max(0.012,floor*3);
+      if(talking){rec.speech=true;quiet=0}else quiet+=100;
+      const age=Date.now()-rec.t0;
+      if((rec.speech&&quiet>=700&&age>=3000)||age>=15000)cut();
+    },100);
+  }catch{ vadTimer=setInterval(cut,8000); }
+  await keepAwake();ui(true);st.textContent='';showLive();
 }
 function grStop(){
-  clearInterval(chunkTimer);
+  clearInterval(vadTimer);vadTimer=null;
   if(rec&&rec.state==='recording')rec.stop();
   rec=null;
+  try{vadCtx&&vadCtx.close()}catch{};vadCtx=null;
   setTimeout(()=>{recStream&&recStream.getTracks().forEach(t=>t.stop());recStream=null},300);
   letSleep();ui(false);
 }
@@ -167,12 +204,16 @@ function styleRules(){
 - Be as terse as possible: the fewest words that keep the full clinical meaning. Telegraphic style, no full sentences, no filler ("patient reports", "noted", "there is").
 - Terse never means dropping clinical detail. Keep every pain descriptor mentioned (character e.g. throbbing, aching, sharp, dull; onset, duration, triggers e.g. hot/cold/sweet/biting, relieving factors, radiation, night pain, severity, analgesics), briefly, e.g. "throbbing pain 47, 3/7, worse hot & biting, keeps awake, ibuprofen helps".
 - Use standard dental shorthand (NAD, MOD, DO, BW, OPG, OHI, S&P, PA, LA, TTP, Hx, c/o, NKDA, Rx, Tx, XLA, POIG, NV).
-- Teeth: ALWAYS the FDI two-digit number, NEVER words. "Upper right central" = 11, "upper left central" = 21, "lower left six" / "LL6" = 36, "upper right seven" = 17. Primary 51-85. A tooth described by position ("the tooth in front of the lower right wisdom tooth") becomes its number (47). This also applies to template text such as "LL8 / LR8" (write 38 / 48).
+${toothRule()}
 - If only a region is given and no tooth can be worked out, use URQ, ULQ, LLQ, LRQ (or "upper anteriors", "lower anteriors").
 - Fracture is written as "#", e.g. "Horizontal # 21".
 - The dictation is a speech-to-text transcript and may contain misheard words, filler, repeats and self-corrections ("no wait, the 47"). Interpret it as the dentist meant it.
 - Remove names, dates of birth, addresses or other patient identifiers.
 ${$('region').value==='uk'?'- BPE as two rows of three, upper then lower, e.g. "212/222". Keep * for furcation.\n':''}- No markdown: no ** and no "#" headings (only use # to mean fracture). Output the note only, nothing before or after.${extra?'\n- Also: '+extra:''}`;
+}
+function toothRule(){
+  if($('region').value==='sg') return `- Teeth: ALWAYS the FDI two-digit number, NEVER words. "Lower right six" / "LR6" = 46, "upper right central" = 11, "upper left central" = 21, "lower left six" = 36, "upper right seven" = 17. Primary 51-85. A tooth described by position ("the tooth in front of the lower right wisdom tooth") becomes its number (47). Template text such as "LL8 / LR8" becomes 38 / 48.`;
+  return `- Teeth: ALWAYS UK quadrant shorthand, NEVER words and never FDI numbers: UR, UL, LL, LR + tooth 1-8 with no space. "Lower right six" = LR6, "upper right central" = UR1, "upper left central" = UL1, "lower left wisdom tooth" = LL8, "upper right seven" = UR7. Primary teeth use letters: "lower left primary second molar" = LLE. A tooth described by position ("the tooth in front of the lower right wisdom tooth") becomes LR7. If the dentist says an FDI number like "46", write LR6.`;
 }
 function regionRules(){
   if($('region').value==='sg') return `- The dentist practises in Singapore, where notes are kept very short. Skip UK-specific template items: no BPE/6PPC, no radiograph justification or grading, no NICE/SDCEP/NHS/111 references in the note itself (the CHECKS lines may name a source).
@@ -296,7 +337,7 @@ out.addEventListener('input',syncGo);
 $('clear').addEventListener('click',()=>{if(!raw.value){usedText='';lastIds=null;typeSel.value='auto';showChecks([])};syncGo()});
 
 go.onclick=async()=>{
-  const all=(raw.value+' '+live.textContent).trim();
+  const all=raw.value.trim();
   const note=out.value.trim();
   const merge=!!note&&!!usedText&&all.startsWith(usedText.trim());
   const text=merge?all.slice(usedText.trim().length).trim():all;
