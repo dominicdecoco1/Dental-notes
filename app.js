@@ -3,7 +3,7 @@ import { TEMPLATES, LA_DEFAULT } from "./templates.js";
 import { pickRules, rulesBlock } from "./knowledge.js";
 
 // Dental words the speech model should listen for.
-const TERMS = ["BPE","caries","amalgam","composite","glass ionomer","mesial","distal","occlusal","buccal","lingual","palatal","incisal","cervical","bitewing","periapical","OPG","gingivitis","periodontitis","recession","furcation","pocketing","calculus","plaque","TMJ","NAD","OHI","interdental","fissure sealant","fluoride varnish","Duraphat","root canal","endodontic","pulpitis","apical periodontitis","crown","onlay","veneer","bridge","implant","denture","extraction","abfraction","attrition","erosion","abrasion","tooth wear","sensitivity","mobility","fracture","overjet","overbite","crossbite","Invisalign","wisdom tooth","pericoronitis","ulcer","leukoplakia","lichen planus","tori","scale and polish","radiograph","grade A","Plato"];
+const TERMS = ["BPE","caries","amalgam","composite","glass ionomer","mesial","distal","occlusal","buccal","lingual","palatal","incisal","cervical","bitewing","periapical","OPG","gingivitis","periodontitis","recession","furcation","pocketing","calculus","plaque","TMJ","NAD","OHI","interdental","fissure sealant","fluoride varnish","Duraphat","root canal","endodontic","pulpitis","apical periodontitis","crown","onlay","veneer","bridge","implant","denture","extraction","abfraction","attrition","erosion","abrasion","tooth wear","sensitivity","mobility","fracture","overjet","overbite","crossbite","Invisalign","wisdom tooth","pericoronitis","ulcer","leukoplakia","lichen planus","tori","scale and polish","radiograph","grade A","Plato","Augmentin","Ponstan","Arcoxia","Celebrex","Panadol","Brufen","Difflam","Septanest"];
 const GROQ='https://api.groq.com/openai/v1';
 
 const $ = id => document.getElementById(id);
@@ -200,10 +200,10 @@ function guidance(ids,text){
 After the note (after any "Missing:" line), write a line that starts "CHECKS:" followed by at most ${n} lines, each starting "- " and under 18 words. These are private reminders for the dentist and are NOT part of the note. Only include clinically important points, most important first:
 - a drug, dose, frequency or duration that was said and differs from the guidance (give the guidance regimen)
 - a safety issue raised by something said in the medical history (e.g. anticoagulant: INR/dose timing; antiresorptive: MRONJ risk category; IE high risk: prophylaxis; drug interaction; allergy)
-- a procedure whose guideline indication or required record was not stated (e.g. 8 removed without a stated NICE indication, radiograph without justification)
+- a procedure whose guideline indication or required record was not stated (e.g. 8 removed without a stated indication, radiograph without justification)
 - a recall interval outside the guidance range, or a red flag needing referral
 End each line with a short source in brackets, e.g. (SDCEP), (NICE TA1). Never put a CHECKS point into the note, and never treat guidance as a finding: the note only contains what was said. If nothing is important, write "CHECKS: none".
-${rules?`\nGuidance (paraphrased from UK guidelines and clinical teaching; use it only for the Rx format and CHECKS):\n${rules}\n`:''}`;
+${rules?`\nGuidance (paraphrased from ${sg?'Singapore and international':'UK'} guidelines and clinical teaching; use it only for the Rx format and CHECKS):\n${rules}\n`:''}`;
 }
 const INTRO='You are an experienced dental nurse writing a dentist\'s clinical note from their dictation during an appointment. The note will be pasted into Plato dental software as plain text.';
 function tplBlock(ids){return ids.map(id=>byId(id)).filter(Boolean).map(t=>`=== TEMPLATE: ${t.name} ===\n${t.text}`).join('\n\n')+`\n\nDefault LA line: ${LA_DEFAULT}`}

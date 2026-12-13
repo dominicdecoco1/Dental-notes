@@ -9,19 +9,19 @@ They are short paraphrases with a source, not copies of the guidelines. Last rev
 - The note itself still contains only what was said. The rules are used for two things:
   1. **Prescription format**: `Rx: Amoxicillin 500mg caps, 1 TDS x 5/7 (15)`. Say "usual course" to get the standard regimen.
   2. **Guideline checks**: up to 4 short reminders (3 in Singapore mode) shown in a yellow box under the note. They are never copied.
-- Singapore mode drops UK-only rules (NICE recall, BPE, FGDP radiographs, DBOH fluoride, NICE TA1) and keeps universal clinical ones.
+- Singapore mode drops UK-only rules (NICE recall, BPE, FGDP radiographs, DBOH fluoride, NICE TA1, SDCEP antibiotic and endocarditis regimens) and uses Singapore rules instead (below). Universal clinical rules stay in both.
 
 ## Rules and sources
 | Rule | When it is used | Region | Source |
 |---|---|---|---|
 | Anticoagulants and antiplatelets (INR, DOAC dose timing, never-stop list, haemostasis) | drug names said | All | SDCEP Anticoagulants & Antiplatelets 2nd ed (2022) |
 | MRONJ risk category and extraction advice | antiresorptive/anti-angiogenic drug, osteoporosis, myeloma | All | SDCEP MRONJ (extant 2024) |
-| Infective endocarditis prophylaxis (who, which procedures, amoxicillin 2g/3g, clarithromycin/azithromycin 500mg) | valve, previous IE, congenital heart | All | NICE CG64; SDCEP IE 2nd ed (March 2026) |
+| Infective endocarditis prophylaxis (who, which procedures, amoxicillin 2g/3g, clarithromycin/azithromycin 500mg) | valve, previous IE, congenital heart | UK | NICE CG64; SDCEP IE 2nd ed (March 2026) |
 | Head and neck radiotherapy (ORN) | radiotherapy said | All | SDCEP ORN principle |
 | Penicillin allergy alternatives | allergy said | All | SDCEP Drug Prescribing 3rd ed |
 | Drug interactions and cautions (metronidazole, azoles, macrolides, NSAIDs, pregnancy) | drug or condition said | All | SDCEP Drug Prescribing; BNF |
 | Long-term steroids, diabetes | said | All | BNF; BSP grading |
-| Antibiotics for dental infection, with adult and child regimens | emergency, reviews, infection words | All | SDCEP Drug Prescribing 3rd ed + 2021 update |
+| Antibiotics for dental infection, with adult and child regimens | emergency, reviews, infection words | UK | SDCEP Drug Prescribing 3rd ed + 2021 update |
 | Analgesia (ibuprofen 400mg QDS + paracetamol 1g QDS) | emergency, extractions, implants | All | SDCEP; FDS 2021 |
 | Antifungals, antivirals | denture fit/review, candida/herpes words | All | SDCEP Drug Prescribing |
 | Recall intervals (adults 3-24m, under 18 3-12m) | recall | UK | NICE CG19; SDCEP OHAR |
@@ -36,6 +36,19 @@ They are short paraphrases with a source, not copies of the guidelines. Last rev
 | Implant risk factors and consent | implant assessment/placement | All | Implant course notes; SDCEP MRONJ |
 | Dental trauma record and splint times | trauma words | All | IADT 2020 |
 
+## Singapore-only rules
+| Rule | When it is used | Source |
+|---|---|---|
+| Antibiotics: source control first, when to prescribe, 3-7 days, review day 2-3, penicillin +/- metronidazole, Augmentin, allergy options, children | emergency, reviews, infection words | CDSS/AMS *Use of Antibiotics in Dentistry* (Dec 2024) |
+| Endocarditis prophylaxis (AHA 2021 regimen: amoxicillin 2g; cephalexin 2g, azithro/clarithro 500mg or doxycycline 100mg if allergic) | valve, previous IE, congenital heart | CDSS 2024 / AHA 2021 |
+| Records, consent, prescribing labels ("For dental treatment only"), chaperone, referral | surgery, preps, emergencies | Singapore Dental Council Ethical Code & Guidelines (2018) |
+| Local analgesics: Ponstan, Arcoxia, Celebrex, Synflex doses | brand or drug named | Product labels; BNF cautions |
+| Prevention: fluoridated water, toothpaste 1000ppm+, first visit by age 1, risk-based recall | recall | HealthHub/HPB |
+| Implants: perio first, smokers, oral bisphosphonates (counsel, CTX), radiotherapy, 2-implant overdenture | implant assessment/placement | MOH/AMS CPG Dental Implants in Edentulism (2012) |
+
+Also in both regions now: prosthetic joints, chemotherapy/neutropenia, HIV and transplant patients (CDSS 2024). The third molar rule mentions both views on antibiotics (FDS UK: not routine; CDSS Singapore: pre-op prophylaxis reduces infection).
+
+Singapore has no national recall-interval guideline and no dental equivalent of NICE TA1, so those are left as clinical judgement.
+
 ## Not included yet (ideas)
-- Singapore-specific rules (MOH clinical practice guidelines, Singapore Dental Council record standards).
 - Orthodontic (IOTN, impacted canines) and denture design rules: only useful once there are ortho templates.
