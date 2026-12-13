@@ -162,6 +162,7 @@ function rules(){
 ${list.map(s=>'  '+s.toUpperCase()).join('\n')}
 - Include a section only if the dictation mentions it. Never invent findings, values or treatment.
 - Be as terse as possible: the fewest words that keep the full clinical meaning. Telegraphic style, no full sentences, no filler words ("patient reports", "noted", "there is"). E.g. "Pain LRQ, 47?" not "Patient complains of pain on the lower right tooth just in front of the wisdom tooth".
+- Terse never means dropping clinical detail. Keep every pain descriptor the dentist mentions (character e.g. throbbing, aching, sharp, dull; onset, duration, frequency, triggers e.g. hot/cold/sweet/biting, relieving factors, radiation, night pain, severity, analgesics taken), written briefly, e.g. "c/o throbbing pain 47, 3/7, worse hot & biting, keeps awake, ibuprofen helps".
 - Under each heading, bullet points starting with "- ". Use standard UK dental shorthand (NAD, MOD, DO, BW, OPG, OHI, S&P, PA, LA, TTP, Hx, c/o, NKDA, Rx, Tx).
 - Teeth: ALWAYS write the FDI two-digit number, NEVER the words. "Upper right central" = 11, "upper left central" = 21, "lower left six" / "LL6" = 36, "upper right seven" = 17. Primary teeth 51-85. A tooth described by position, e.g. "the tooth just in front of the lower right wisdom tooth", becomes its number (47).
 - If only a region is given and no specific tooth can be worked out, use quadrant shorthand: URQ, ULQ, LLQ, LRQ (or "upper anteriors", "lower anteriors").
