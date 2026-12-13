@@ -181,7 +181,8 @@ function regionRules(){
 function templateRules(){
   return `How to use the template(s):
 - Follow the template's layout, line order and wording ("Heading- finding" lines, dash lists, "Tx today:", "NV:"), filled in from the dictation and shortened per the style rules.
-- Do NOT write a staff/surgery header (e.g. "BB/___ present", "SURGERY") or a "capacity and consent confirmed for appointment" line, and leave out "pt happy". Start with the appointment title line.
+- Do NOT write a staff/surgery header (e.g. "BB/___ present", "SURGERY") and leave out "pt happy". Start with the appointment title line.
+${$('region').value==='uk'?'- On the line straight after the title, always write: "Capacity and consent confirmed for appt to proceed".':'- Do not write a "capacity and consent confirmed" line.'}
 - Where options are split by " / ", keep only the one that applies.
 - NEVER record anything that was not said: no exam finding, test, result, material, batch number, dose, consent or advice that the dictation does not support. Delete template lines that weren't covered rather than leaving them blank or assuming the default.
 - Exception: a standard list (risks explained, POIG/post-op advice, OHI, denture care) may be kept in full when the dictation says it was given (e.g. "usual risks explained", "POIG given").
