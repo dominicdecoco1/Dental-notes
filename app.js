@@ -218,8 +218,8 @@ function toothRule(){
   return `- Teeth: ALWAYS UK quadrant shorthand, NEVER words and never FDI numbers: UR, UL, LL, LR + tooth 1-8 with no space. "Lower right six" = LR6, "upper right central" = UR1, "upper left central" = UL1, "lower left wisdom tooth" = LL8, "upper right seven" = UR7. Primary teeth use letters: "lower left primary second molar" = LLE. A tooth described by position ("the tooth in front of the lower right wisdom tooth") becomes LR7. If the dentist says an FDI number like "46", write LR6.`;
 }
 function regionRules(){
-  if($('region').value==='sg') return `- The dentist practises in Singapore. Keep each line short, but record everything discussed in short bullet points (findings, diagnosis, options, each risk, cost, pt decision, appointments needed). Skip UK-specific items: no BPE/6PPC, no radiograph justification or grading, no NICE/SDCEP/NHS/111 references in the note itself. Reminders: only safety/consent-critical gaps (MH, consent, LA details, allergies before a prescription).`;
-  return `- Reminders may also cover UK record items: MH, consent, LA details, BPE (exams), radiograph justification/grade, oral cancer screen (exams), recall interval.`;
+  if($('region').value==='sg') return `- The dentist practises in Singapore. Keep each line short, but record everything discussed in short bullet points (findings, diagnosis, options, each risk, cost, pt decision, appointments needed). Skip UK-specific items: no BPE/6PPC, no radiograph justification or grading, no NICE/SDCEP/NHS/111 references in the note itself. Reminders: only safety/consent-critical gaps (MH, consent, LA details if LA was given).`;
+  return `- Reminders may also cover UK record items: MH, consent, LA details (only if LA was given), BPE (exams), radiograph justification/grade, oral cancer screen (exams), recall interval.`;
 }
 function templateRules(){
   return `How to use the template layout(s):
@@ -245,7 +245,7 @@ LAST LINE of every note, always: "NV: " + the likely next visit and what for, wi
 - A standard list (risks, POIG/post-op advice, OHI) may be written out in full only when the dictation says it was given (e.g. "usual risks explained", "POIG given").
 
 Reminders (after the note, NOT part of the note):
-After the note write a line "REMINDERS:" followed by up to ${$('region').value==='sg'?3:5} lines starting "- ", each 1-8 words, listing important things the dentist did not ask, check or record (e.g. "- MH not checked", "- Night pain / severity not asked", "- LA batch not recorded"${$('region').value==='uk'?', "- BPE not recorded", "- Radiograph justification/grade"':''}). Most important first. Never put a reminder into the note. If nothing important is missing, write "REMINDERS: none".
+After the note write a line "REMINDERS:" followed by up to ${$('region').value==='sg'?3:5} lines starting "- ", each 1-8 words, listing important things the dentist did not ask, check or record (e.g. "- MH not checked", "- Night pain / severity not asked", "- LA batch not recorded"${$('region').value==='uk'?', "- BPE not recorded", "- Radiograph justification/grade"':''}). Most important first. NEVER remind about allergies. Only remind about LA (agent, dose, batch) when treatment under LA was actually done this visit, not when treatment was only discussed or planned. Never put a reminder into the note. If nothing important is missing, write "REMINDERS: none".
 ${regionRules()}`;
 }
 // Clinical guidance (knowledge.js): only rules for this appointment type or words in the dictation are sent.
@@ -259,7 +259,7 @@ After the REMINDERS lines, write a line that starts "CHECKS:" followed by at mos
 - a safety issue raised by something said in the medical history (e.g. anticoagulant: INR/dose timing; antiresorptive: MRONJ risk category; IE high risk: prophylaxis; drug interaction; allergy)
 - a procedure whose guideline indication or required record was not stated (e.g. 8 removed without a stated indication, radiograph without justification)
 - a recall interval outside the guidance range, or a red flag needing referral
-End each line with a short source in brackets, e.g. (SDCEP), (NICE TA1). Never put a CHECKS point into the note, and never treat guidance as a finding: the note only contains what was said. If nothing is important, write "CHECKS: none".
+Never flag missing allergy records, and never flag LA details unless treatment under LA was done this visit. End each line with a short source in brackets, e.g. (SDCEP), (NICE TA1). Never put a CHECKS point into the note, and never treat guidance as a finding: the note only contains what was said. If nothing is important, write "CHECKS: none".
 ${rules?`\nGuidance (paraphrased from ${sg?'Singapore and international':'UK'} guidelines and clinical teaching; use it only for the Rx format and CHECKS):\n${rules}\n`:''}`;
 }
 const INTRO='You are an experienced dental nurse writing a dentist\'s clinical note from their dictation during an appointment. The note will be pasted into Plato dental software as plain text.';
@@ -495,7 +495,7 @@ refresh();
 
 // ---------- Updates ----------
 // The home-screen app can keep an old copy. On open, check version.json (never cached) and reload once if newer.
-const APP_VERSION='12';
+const APP_VERSION='13';
 if($('ver'))$('ver').textContent='Version '+APP_VERSION;
 fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{
   if(v&&v.version&&v.version!==APP_VERSION&&sessionStorage.getItem('reloadedFor')!==v.version){
