@@ -494,13 +494,16 @@ function showRx(){
   const hit=t=>words.every(w=>t.toLowerCase().includes(w));
   $('rxtitle').textContent=r.title;
   $('rxsrc').innerHTML='Sources: '+esc(r.src)+'<br>'+SRC_LINKS[$('region').value==='sg'?'sg':'uk'].map(([t,u])=>`<a class="src" href="${u}" target="_blank" rel="noopener">${esc(t)}</a>`).join(' ');
+  const reg=$('region').value==='sg'?'sg':'uk', favs=getFavs(reg);
+  const favRows=r.groups.flatMap(g=>g.rows).filter(([d,x])=>favs.includes(d+'|'+x));
+  const groups=favRows.length?[{name:'★ Favourites',rows:favRows},...r.groups]:r.groups;
   let shown=0;
-  const html=r.groups.map(g=>{
+  const html=groups.map(g=>{
     const head=g.name+' '+(g.note||'');
     let rows=g.rows;if(words.length){const m=g.rows.filter(([d,x,c])=>hit([d,x,c,tagsFor(d)].join(' ')));rows=m.length?m:(hit(head)?g.rows:[])}
     if(!rows.length)return'';
     shown+=rows.length;
-    return `<h3 class="rxh">${hl(g.name,words)}</h3>${g.note?`<p class="rxnote">${hl(g.note,words)}</p>`:''}<table class="rxt"><thead><tr><th>Drug</th><th>Prescription</th></tr></thead><tbody>${rows.map(([d,x,c])=>`<tr><td><b>${hl(d,words)}</b><span class="rxc">${hl(c,words)}</span></td><td><button class="rxcopy" data-rx="${esc('Rx: '+d+', '+x)}">${hl(x,words)}</button></td></tr>`).join('')}</tbody></table>`;
+    return `<h3 class="rxh">${hl(g.name,words)}</h3>${g.note?`<p class="rxnote">${hl(g.note,words)}</p>`:''}<table class="rxt"><thead><tr><th>Drug</th><th>Prescription</th></tr></thead><tbody>${rows.map(([d,x,c])=>`<tr><td><button class="rxstar${favs.includes(d+'|'+x)?' on':''}" data-d="${esc(d+'|'+x)}" aria-label="${favs.includes(d+'|'+x)?'Remove from':'Add to'} favourites">${favs.includes(d+'|'+x)?'★':'☆'}</button><b>${hl(d,words)}</b><span class="rxc">${hl(c,words)}</span></td><td><button class="rxcopy" data-rx="${esc('Rx: '+d+', '+x)}">${hl(x,words)}</button></td></tr>`).join('')}</tbody></table>`;
   }).join('');
   $('rxbody').innerHTML=shown?html:`<p class="rxnote" style="margin-top:14px">Nothing matches "${esc(q)}". Try a drug, brand or condition, e.g. herpes, painkiller, Ponstan.</p>`;
 }
@@ -508,6 +511,9 @@ function openRx(){$('rxq').value='';showRx();$('rxsheet').hidden=false;$('rxshee
 $('rxq').addEventListener('input',showRx);
 $('rxb').onclick=()=>{closeMenu();openRx()};
 $('rxclose').onclick=()=>{$('rxsheet').hidden=true};
+// Favourite prescriptions: starred rows are kept on this phone (per region) and shown first.
+function getFavs(reg){try{return JSON.parse(localStorage.getItem('rxfav_'+reg)||'[]')}catch{return[]}}
+$('rxbody').addEventListener('click',e=>{const s=e.target.closest('.rxstar');if(!s)return;e.stopPropagation();const reg=$('region').value==='sg'?'sg':'uk';let f=getFavs(reg);const d=s.dataset.d;f=f.includes(d)?f.filter(x=>x!==d):[...f,d];localStorage.setItem('rxfav_'+reg,JSON.stringify(f));showRx()});
 $('rxbody').addEventListener('click',async e=>{const b=e.target.closest('.rxcopy');if(!b)return;try{await navigator.clipboard.writeText(b.dataset.rx);st.textContent='Copied: '+b.dataset.rx}catch{st.textContent=b.dataset.rx}});
 $('region').addEventListener('change',()=>{if(!$('rxsheet').hidden)showRx()});
 // Oral diseases tab: searchable list, treatment shown for the current region.
@@ -547,7 +553,7 @@ refresh();
 
 // ---------- Updates ----------
 // The home-screen app can keep an old copy. On open, check version.json (never cached) and reload once if newer.
-const APP_VERSION='20';
+const APP_VERSION='21';
 if($('ver'))$('ver').textContent='Version '+APP_VERSION;
 fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{
   if(v&&v.version&&v.version!==APP_VERSION&&sessionStorage.getItem('reloadedFor')!==v.version){
