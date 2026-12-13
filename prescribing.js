@@ -4,11 +4,13 @@
 
 export const RX = {
  sg: {
-  title: 'Singapore prescribing (adults)',
+  title: 'Singapore prescribing (adults, children where shown)',
   src: 'Choice, indications and duration: CDSS/AMS "Use of Antibiotics in Dentistry" (Dec 2024), which adopts AHA 2021 for endocarditis. Doses: HSA-registered product information / Singapore National Drug Formulary (ndf.gov.sg). Cautions: HealthHub medication leaflets. SDC Ethical Code: label "For dental treatment only" and explain purpose, contraindications and side effects.',
   groups: [
    {name:'Antibiotics', note:'Only with systemic signs (fever, malaise, spreading cellulitis, trismus, dysphagia, lymph nodes) or when drainage is not possible. Remove the cause first. 3-7 days, review at day 2-3. Not for pulpitis, localised abscess without systemic signs, dry socket or routine XLA (CDSS).', rows:[
     ['Amoxicillin 500mg caps','1 TDS x 5/7 (15)','First choice (CDSS). Check penicillin allergy. Severe: 1g TDS.'],
+    ['Child: Amoxicillin 125mg/5ml oral suspension','__ml TDS x 5/7 (dose 20-40mg/kg/day split TDS)','Weight based per HSA product label, max 500mg a dose. 125mg/5ml: ml = mg ÷ 25. Shake well, keep in fridge, finish the course. Sugar-free if available.'],
+    ['Child: Amoxicillin 250mg/5ml oral suspension (forte)','__ml TDS x 5/7 (dose 20-40mg/kg/day split TDS)','Older or heavier children. 250mg/5ml: ml = mg ÷ 50. e.g. 20kg at 40mg/kg/day = about 265mg TDS = 5.3ml TDS. Use the oral syringe.'],
     ['Co-amoxiclav (Augmentin) 625mg tabs','1 TDS x 5/7 (15)','Penicillin. Augmentin 1g BD also licensed. Diarrhoea, liver caution.'],
     ['Metronidazole (Flagyl) 400mg tabs','1 TDS x 5/7 (15)','Add to amoxicillin for spreading infection, or alone for pericoronitis/necrotising gingivitis. No alcohol during and 3 days after (HealthHub metronidazole). Interacts with warfarin.'],
     ['Cephalexin (Keflex) 500mg caps','1 QDS x 5/7 (20)','Penicillin allergy WITHOUT anaphylaxis, angioedema or urticaria (CDSS).'],
@@ -46,12 +48,15 @@ export const RX = {
   ],
  },
  uk: {
-  title: 'UK prescribing (adults)',
+  title: 'UK prescribing (adults, children where shown)',
   src: 'SDCEP Drug Prescribing for Dentistry 3rd ed (2016, updated 2021) and sdcepdentalprescribing.nhs.scot; SDCEP Antibiotic Prophylaxis against Infective Endocarditis 2nd ed (2026); NICE CG64; Delivering Better Oral Health (2021); BNF. Check the BNF for current details.',
   groups: [
    {name:'Antibiotics', note:'Only for spreading infection or systemic signs, or when drainage is not possible. Local measures first. Review at day 3. Not for pulpitis or dry socket (SDCEP).', rows:[
     ['Phenoxymethylpenicillin 250mg tabs','2 tabs (500mg) QDS x 5/7 (40)','First line. Severe: 1g QDS.'],
     ['Amoxicillin 500mg caps','1 TDS x 5/7 (15)','If QDS dosing is a problem. Severe: 1g TDS.'],
+    ['Child 6 months-1 yr: Amoxicillin 125mg/5ml oral suspension SF','5ml (125mg) TDS x 5/7 (75ml)','Sugar-free. Severe infection: dose can be doubled (BNFc).'],
+    ['Child 1-4 yrs: Amoxicillin 250mg/5ml oral suspension SF','5ml (250mg) TDS x 5/7 (75ml)','Sugar-free. Severe infection: dose can be doubled (BNFc).'],
+    ['Child 5-17 yrs: Amoxicillin 250mg/5ml oral suspension SF','10ml (500mg) TDS x 5/7 (150ml)','Or 500mg caps if able to swallow. Severe infection: dose can be doubled (BNFc).'],
     ['Metronidazole 400mg tabs','1 TDS x 5/7 (15)','Penicillin allergy, or added for spreading infection. Pericoronitis/necrotising gingivitis: x 3/7 (9). No alcohol. Not with warfarin.'],
     ['Clarithromycin 250mg tabs','1 BD x 7/7 (14)','Penicillin allergy, severe. Not with warfarin or statins.'],
     ['Clindamycin 150mg caps','1 QDS x 5/7 (20)','Severe or non-responding only. C. difficile risk.'],
@@ -88,6 +93,7 @@ export const TAGS = [
  [/amoxicillin|augmentin|co-amoxiclav|metronidazole|cephalexin|azithromycin|clarithromycin|doxycycline|clindamycin|phenoxymethylpenicillin/i,'antibiotic antibiotics infection abscess swelling cellulitis pericoronitis penicillin'],
  [/paracetamol|ibuprofen|mefenamic|etoricoxib|celecoxib|naproxen|diclofenac/i,'painkiller painkillers analgesic analgesia pain toothache post-op'],
  [/ibuprofen|mefenamic|etoricoxib|celecoxib|naproxen|diclofenac/i,'nsaid nsaids anti-inflammatory'],
+ [/child|suspension/i,'child children kids paediatric pediatric paeds syrup liquid suspension'],
  [/aciclovir/i,'antiviral antivirals herpes cold sore shingles gingivostomatitis virus'],
  [/nystatin|miconazole|fluconazole/i,'antifungal antifungals candida candidosis thrush fungal denture stomatitis angular cheilitis'],
  [/chlorhexidine|benzydamine/i,'mouthwash rinse ulcer sore gums'],
@@ -106,6 +112,7 @@ export const LINKS = {
  'SDCEP': 'https://sdcepdentalprescribing.nhs.scot/',
  'SDCEP 2026': 'https://www.antibioticprophylaxis.sdcep.org.uk/',
  'NICE CG64': 'https://www.nice.org.uk/guidance/cg64',
+ 'BNFc': 'https://bnfc.nice.org.uk/drugs/amoxicillin/',
 };
 // Links for the sources line at the bottom of each table.
 export const SRC_LINKS = {
