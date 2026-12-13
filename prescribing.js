@@ -119,3 +119,39 @@ export const SRC_LINKS = {
  sg: [['CDSS Use of Antibiotics in Dentistry 2024', CDSS_URL], ['SDC Ethical Code', 'https://isomer-user-content.by.gov.sg/76/1e20f689-b063-4ed6-af4e-6e5e2e41e6cc/final-sdc-eceg-2018.pdf'], ['National Drug Formulary', 'https://www.ndf.gov.sg'], ['HealthHub NSAIDs', 'https://healthhub.sg/a-z/medications/non-steroidal-anti-inflammatory-drugs-oral'], ['HealthHub metronidazole', 'https://www.healthhub.sg/a-z/medications/metronidazole']],
  uk: [['SDCEP Drug Prescribing', 'https://sdcepdentalprescribing.nhs.scot/'], ['SDCEP IE prophylaxis 2026', 'https://www.antibioticprophylaxis.sdcep.org.uk/'], ['NICE CG64', 'https://www.nice.org.uk/guidance/cg64'], ['BNF', 'https://bnf.nice.org.uk/']],
 };
+
+// What each drug is used for in dentistry ("Use for" line in the Prescribing tab; searchable).
+// [drug-name regex, text, optional {sg, uk} override]. Endocarditis rows use the group note instead.
+export const IND = [
+ [/^Child.*Amoxicillin/i, 'Child with dental abscess plus fever, spreading swelling or feeling unwell, when drainage alone is not enough.'],
+ [/Amoxicillin/i, 'Acute dental or periodontal abscess with spreading cellulitis or systemic signs (fever, trismus, lymph nodes); pericoronitis with systemic signs; infection where drainage is not possible.', {sg:'First choice for acute dental or periodontal abscess with spreading cellulitis or systemic signs (fever, trismus, lymph nodes), or where drainage is not possible; pericoronitis with systemic signs (CDSS).'}],
+ [/Phenoxymethylpenicillin/i, 'First choice for acute dental or periodontal abscess with spreading cellulitis or systemic signs; pericoronitis with systemic signs.'],
+ [/Augmentin|Co-amoxiclav/i, 'Spreading dental infection not improving after 2-3 days on amoxicillin (with or without metronidazole).'],
+ [/Metronidazole/i, 'Necrotising gingivitis/periodontitis; pericoronitis with systemic signs; added to amoxicillin for spreading or severe abscess (anaerobes).', {uk:'Necrotising gingivitis/periodontitis; pericoronitis with systemic signs; abscess in penicillin allergy; added to a penicillin for spreading infection.'}],
+ [/Cephalexin/i, 'Same infections as amoxicillin when the patient has a non-severe penicillin allergy (CDSS).'],
+ [/Azithromycin|Clarithromycin/i, 'Same infections as amoxicillin when penicillins (and cephalosporins) cannot be used.', {uk:'Same infections as a penicillin when the patient is penicillin allergic.'}],
+ [/Doxycycline/i, 'Same infections as amoxicillin in patients with multiple antibiotic allergies (CDSS).'],
+ [/Clindamycin/i, 'Severe or spreading infection in penicillin allergy, or not responding to first-line drugs.'],
+ [/Paracetamol/i, 'Mild to moderate toothache and post-op pain; first choice when NSAIDs are unsuitable (asthma, stomach ulcer, kidney disease, pregnancy, anticoagulants).'],
+ [/Ibuprofen/i, 'Inflammatory dental pain: pulpitis while awaiting treatment, post-XLA and surgical pain, pericoronitis, periapical pain, TMD/muscle pain.'],
+ [/Diclofenac/i, 'Moderate inflammatory dental pain when ibuprofen is not enough: post-op, pericoronitis, TMD.'],
+ [/Mefenamic/i, 'Mild to moderate dental and post-op pain.'],
+ [/Etoricoxib/i, 'Moderate to severe acute pain after dental surgery, e.g. surgical XLA, third molars, implants (licensed for this).'],
+ [/Celecoxib/i, 'Acute post-op dental pain when stomach risk with other NSAIDs is a concern (not heart disease).'],
+ [/Naproxen/i, 'Acute dental and post-op pain; TMD and muscle pain.'],
+ [/Chlorhexidine/i, 'Necrotising gingivitis (with debridement); post-op plaque control when brushing is hard; pericoronitis; short-term gingivitis control; denture stomatitis (soak dentures).'],
+ [/Benzydamine/i, 'Painful mouth: ulcers, herpetic gingivostomatitis, mucositis, post-op soreness, pericoronitis.'],
+ [/Triamcinolone/i, 'Recurrent aphthous ulcers; symptomatic oral lichen planus; non-infected traumatic ulcers.'],
+ [/Nystatin/i, 'Pseudomembranous candidosis (thrush), erythematous candidosis, denture stomatitis.'],
+ [/Miconazole.*gel|oral gel/i, 'Oral candidosis, denture stomatitis (apply to denture fit surface), angular cheilitis.'],
+ [/Miconazole.*cream/i, 'Angular cheilitis.'],
+ [/Fluconazole/i, 'Candidosis or denture stomatitis not responding to topical treatment, or in immunocompromised patients.'],
+ [/Aciclovir.*tabs/i, 'Primary herpetic gingivostomatitis (start within 72h of onset, or any time if immunocompromised); severe recurrent herpes.'],
+ [/Aciclovir.*cream/i, 'Herpes labialis (cold sores), start at the tingle.'],
+ [/fluoride/i, 'High caries risk: multiple active lesions, dry mouth, orthodontic appliances, root caries.'],
+];
+export function indicationFor(drug, region, group){
+ if (/Endocarditis/i.test(group||'')) return 'Highest-risk cardiac patients before invasive dental procedures (see note above).';
+ for (const [re, t, o] of IND) if (re.test(drug)) return (o && o[region]) || t;
+ return '';
+}

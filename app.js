@@ -1,7 +1,7 @@
 import Anthropic from "https://esm.sh/@anthropic-ai/sdk@1.20.0";
 import { TEMPLATES, LA_DEFAULT } from "./templates.js";
 import { pickRules, rulesBlock } from "./knowledge.js";
-import { RX, TAGS, LINKS, SRC_LINKS } from "./prescribing.js";
+import { RX, TAGS, LINKS, SRC_LINKS, indicationFor } from "./prescribing.js";
 import { DISEASES } from "./diseases.js";
 
 // Dental words the speech model should listen for.
@@ -495,15 +495,15 @@ function showRx(){
   $('rxtitle').textContent=r.title;
   $('rxsrc').innerHTML='Sources: '+esc(r.src)+'<br>'+SRC_LINKS[$('region').value==='sg'?'sg':'uk'].map(([t,u])=>`<a class="src" href="${u}" target="_blank" rel="noopener">${esc(t)}</a>`).join(' ');
   const reg=$('region').value==='sg'?'sg':'uk', favs=getFavs(reg);
-  const favRows=r.groups.flatMap(g=>g.rows).filter(([d,x])=>favs.includes(d+'|'+x));
+  const favRows=r.groups.flatMap(g=>g.rows.map(([d,x,c])=>[d,x,c,indicationFor(d,reg,g.name)])).filter(([d,x])=>favs.includes(d+'|'+x));
   const groups=favRows.length?[{name:'★ Favourites',rows:favRows},...r.groups]:r.groups;
   let shown=0;
-  const html=groups.map(g=>{
+  const html=groups.map(g0=>{const g={...g0,rows:g0.rows.map(([d,x,c,i])=>[d,x,c,i??indicationFor(d,reg,g0.name)])};
     const head=g.name+' '+(g.note||'');
-    let rows=g.rows;if(words.length){const m=g.rows.filter(([d,x,c])=>hit([d,x,c,tagsFor(d)].join(' ')));rows=m.length?m:(hit(head)?g.rows:[])}
+    let rows=g.rows;if(words.length){const ie=/Endocarditis/i.test(g.name);const m=g.rows.filter(([d,x,c,i])=>hit((ie?[d,x,c]:[d,x,c,i,tagsFor(d)]).join(' ')));rows=m.length?m:(hit(head)?g.rows:[])}
     if(!rows.length)return'';
     shown+=rows.length;
-    return `<h3 class="rxh">${hl(g.name,words)}</h3>${g.note?`<p class="rxnote">${hl(g.note,words)}</p>`:''}<table class="rxt"><thead><tr><th>Drug</th><th>Prescription</th></tr></thead><tbody>${rows.map(([d,x,c])=>`<tr><td><button class="rxstar${favs.includes(d+'|'+x)?' on':''}" data-d="${esc(d+'|'+x)}" aria-label="${favs.includes(d+'|'+x)?'Remove from':'Add to'} favourites">${favs.includes(d+'|'+x)?'★':'☆'}</button><b>${hl(d,words)}</b><span class="rxc">${hl(c,words)}</span></td><td><button class="rxcopy" data-rx="${esc('Rx: '+d+', '+x)}">${hl(x,words)}</button></td></tr>`).join('')}</tbody></table>`;
+    return `<h3 class="rxh">${hl(g.name,words)}</h3>${g.note?`<p class="rxnote">${hl(g.note,words)}</p>`:''}<table class="rxt"><thead><tr><th>Drug</th><th>Prescription</th></tr></thead><tbody>${rows.map(([d,x,c,i])=>`<tr><td><button class="rxstar${favs.includes(d+'|'+x)?' on':''}" data-d="${esc(d+'|'+x)}" aria-label="${favs.includes(d+'|'+x)?'Remove from':'Add to'} favourites">${favs.includes(d+'|'+x)?'★':'☆'}</button><b>${hl(d,words)}</b>${i?`<span class="rxi"><span class="rxil">Use for</span> ${hl(i,words)}</span>`:''}<span class="rxc">${hl(c,words)}</span></td><td><button class="rxcopy" data-rx="${esc('Rx: '+d+', '+x)}">${hl(x,words)}</button></td></tr>`).join('')}</tbody></table>`;
   }).join('');
   $('rxbody').innerHTML=shown?html:`<p class="rxnote" style="margin-top:14px">Nothing matches "${esc(q)}". Try a drug, brand or condition, e.g. herpes, painkiller, Ponstan.</p>`;
 }
@@ -553,7 +553,7 @@ refresh();
 
 // ---------- Updates ----------
 // The home-screen app can keep an old copy. On open, check version.json (never cached) and reload once if newer.
-const APP_VERSION='21';
+const APP_VERSION='22';
 if($('ver'))$('ver').textContent='Version '+APP_VERSION;
 fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{
   if(v&&v.version&&v.version!==APP_VERSION&&sessionStorage.getItem('reloadedFor')!==v.version){
