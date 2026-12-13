@@ -4,26 +4,28 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="E&D notes">
+<meta name="apple-mobile-web-app-title" content="Smart Notes">
 <meta name="theme-color" content="#0b4f6c">
-<title>E&amp;D notes</title>
+<title>Smart Notes</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="manifest" href="manifest.json">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<link rel="apple-touch-icon" href="apple-touch-icon.png?v=2">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=3">
 <link rel="icon" type="image/png" href="icon-512.png">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <main>
-<div class="top"><h1>E&amp;D notes</h1><button class="ghost" id="setb" aria-expanded="false">Settings</button></div>
+<div class="top"><h1>Smart Notes</h1><button class="ghost" id="setb" aria-expanded="false">Settings</button></div>
 
 <section class="card" id="sheet">
 <p class="lab">Groq API key (free: speech to text and note writer)</p>
 <input type="password" id="grkey" autocomplete="off" placeholder="gsk_...">
 <p class="small" id="keyst">Keys are kept only on this phone. Never share a screenshot of this screen.</p>
+<p class="lab">Region (note style)</p>
+<select id="region"><option value="uk">UK (full notes, BPE)</option><option value="sg">Singapore (shorter notes, no BPE)</option></select>
 <p class="lab">Extra words to listen for (comma separated)</p>
 <input type="text" id="words" placeholder="e.g. Duraphat, Corsodyl, Waterpik">
 <p class="lab">Extra instructions for the note writer</p>

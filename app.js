@@ -9,7 +9,7 @@ const $ = id => document.getElementById(id);
 const raw=$('raw'), out=$('out'), st=$('status'), live=$('live'), mic=$('mic');
 const get=(k,d)=>{try{return localStorage.getItem(k)??d}catch{return d}};
 const put=(k,v)=>{try{localStorage.setItem(k,v)}catch{}};
-const fields={grkey:'',dgkey:'',ankey:'',words:'',extra:'',grmodel:'openai/gpt-oss-120b'};
+const fields={region:'uk',grkey:'',dgkey:'',ankey:'',words:'',extra:'',grmodel:'openai/gpt-oss-120b'};
 // Settings are saved in two places on the phone (localStorage + IndexedDB) so the key survives app restarts.
 const idb=(()=>{try{const r=indexedDB.open('ednotes',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');return new Promise(ok=>{r.onsuccess=()=>ok(r.result);r.onerror=()=>ok(null)})}catch{return Promise.resolve(null)}})();
 const idbPut=async(k,v)=>{const db=await idb;if(!db)return;try{db.transaction('kv','readwrite').objectStore('kv').put(v,k)}catch{}};
@@ -68,7 +68,7 @@ let rec=null, recStream=null, chunkTimer=null;
 const CHUNK_MS=30000;
 function whisperPrompt(){
   // Whisper uses this as spelling context (max ~224 tokens).
-  return 'UK dental check-up dictation using FDI tooth numbers. '+words().join(', ')+'.';
+  return 'Dental appointment dictation using FDI tooth numbers. '+words().join(', ')+'.';
 }
 async function transcribe(blob){
   if(blob.size<2000)return;
@@ -165,14 +165,18 @@ function styleRules(){
   return `Style rules:
 - Be as terse as possible: the fewest words that keep the full clinical meaning. Telegraphic style, no full sentences, no filler ("patient reports", "noted", "there is").
 - Terse never means dropping clinical detail. Keep every pain descriptor mentioned (character e.g. throbbing, aching, sharp, dull; onset, duration, triggers e.g. hot/cold/sweet/biting, relieving factors, radiation, night pain, severity, analgesics), briefly, e.g. "throbbing pain 47, 3/7, worse hot & biting, keeps awake, ibuprofen helps".
-- Use standard UK dental shorthand (NAD, MOD, DO, BW, OPG, OHI, S&P, PA, LA, TTP, Hx, c/o, NKDA, Rx, Tx, XLA, POIG, NV).
+- Use standard dental shorthand (NAD, MOD, DO, BW, OPG, OHI, S&P, PA, LA, TTP, Hx, c/o, NKDA, Rx, Tx, XLA, POIG, NV).
 - Teeth: ALWAYS the FDI two-digit number, NEVER words. "Upper right central" = 11, "upper left central" = 21, "lower left six" / "LL6" = 36, "upper right seven" = 17. Primary 51-85. A tooth described by position ("the tooth in front of the lower right wisdom tooth") becomes its number (47). This also applies to template text such as "LL8 / LR8" (write 38 / 48).
 - If only a region is given and no tooth can be worked out, use URQ, ULQ, LLQ, LRQ (or "upper anteriors", "lower anteriors").
 - Fracture is written as "#", e.g. "Horizontal # 21".
-- BPE as two rows of three, upper then lower, e.g. "212/222". Keep * for furcation.
 - The dictation is a speech-to-text transcript and may contain misheard words, filler, repeats and self-corrections ("no wait, the 47"). Interpret it as the dentist meant it.
 - Remove names, dates of birth, addresses or other patient identifiers.
-- No markdown: no ** and no "#" headings (only use # to mean fracture). Output the note only, nothing before or after.${extra?'\n- Also: '+extra:''}`;
+${$('region').value==='uk'?'- BPE as two rows of three, upper then lower, e.g. "212/222". Keep * for furcation.\n':''}- No markdown: no ** and no "#" headings (only use # to mean fracture). Output the note only, nothing before or after.${extra?'\n- Also: '+extra:''}`;
+}
+function regionRules(){
+  if($('region').value==='sg') return `- The dentist practises in Singapore, where notes are kept very short. Skip UK-specific template items: no BPE/6PPC, no radiograph justification or grading, no NICE/SDCEP/NHS/111 references.
+- At the very end, ONLY if something critical for safety or consent is missing, add one line: "Missing: " followed by at most 3 items of 1-3 words each (e.g. "Missing: MH, LA batch"). Only consider: medical history, treatment consent, LA details for a procedure, allergies/medication relevant to a prescription. Usually leave it out.`;
+  return `- At the very end, if anything important for a UK record is missing, add one line: "Missing: " followed by at most 5 items of 1-3 words each (e.g. "Missing: MH, BPE, BW grade, recall"). Only consider: medical history, treatment consent, LA details, BPE (exams), radiograph justification/grade, oral cancer screen (exams), recall interval. Leave it out if nothing important is missing.`;
 }
 function templateRules(){
   return `How to use the template(s):
@@ -183,9 +187,9 @@ function templateRules(){
 - Exception: a standard list (risks explained, POIG/post-op advice, OHI, denture care) may be kept in full when the dictation says it was given (e.g. "usual risks explained", "POIG given").
 - Fill ___ from the dictation. Remove any [?], [CHECK] or (?) markers.
 - If the visit covered more than one appointment type (e.g. recall exam then a filling), write each template's note one after another, separated by a blank line.
-- At the end, add a heading "CHECK BEFORE SAVING" listing, in a few words each, the important template items that were not dictated (e.g. MH, treatment consent, LA batch no., BPE, radiograph justification/grade, NV). Leave it out if nothing important is missing.`;
+${regionRules()}`;
 }
-const INTRO='You are an experienced UK dental nurse writing a dentist\'s clinical note from their dictation during an appointment. The note will be pasted into Plato dental software as plain text.';
+const INTRO='You are an experienced dental nurse writing a dentist\'s clinical note from their dictation during an appointment. The note will be pasted into Plato dental software as plain text.';
 function tplBlock(ids){return ids.map(id=>byId(id)).filter(Boolean).map(t=>`=== TEMPLATE: ${t.name} ===\n${t.text}`).join('\n\n')+`\n\nDefault LA line: ${LA_DEFAULT}`}
 function prompt(text,ids){
   return `${INTRO}
@@ -207,7 +211,7 @@ function mergePrompt(note,text,ids){
 You already wrote the note below (the dentist may have edited it by hand). The dentist has now dictated extra things they forgot, from the same appointment. Return the FULL updated note:
 - Keep everything already in the note exactly as it is, unless the new dictation clearly corrects or replaces it.
 - Put each new item on the right line, in the template's order, adding the line if it isn't there yet.
-- Redo the "CHECK BEFORE SAVING" list so it only lists what is still missing (leave it out if nothing is).
+- Redo the final "Missing:" line so it only lists what is still missing (leave it out if nothing is).
 
 ${templateRules()}
 
@@ -228,7 +232,7 @@ ${text}
 // Step 1: work out which template(s) fit the dictation. Small prompt, so it fits the free tier.
 async function detect(text,write){
   const list=TEMPLATES.map(t=>`${t.id}: ${t.name}`).join('\n');
-  const p=`A UK dentist dictated the transcript below during one appointment. Which note template(s) fit? Usually one. Use more than one only if clearly different procedures were done in the same visit (e.g. a recall exam and then a filling). If unsure, choose "recall" for check-ups and "emergency" for pain or problem visits.
+  const p=`A dentist dictated the transcript below during one appointment. Which note template(s) fit? Usually one. Use more than one only if clearly different procedures were done in the same visit (e.g. a recall exam and then a filling). If unsure, choose "recall" for check-ups and "emergency" for pain or problem visits.
 
 Templates:
 ${list}

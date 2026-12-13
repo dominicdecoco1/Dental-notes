@@ -8,7 +8,7 @@ h1{font:700 26px/1.1 "Inter Tight",Inter,sans-serif;margin:0}
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:14px}
 .lab{font-size:13px;color:var(--muted);font-weight:500;margin:0 0 8px;display:flex;justify-content:space-between;align-items:center}
 #sheet{display:none}#sheet.open{display:block}#sheet .lab{margin-top:14px}#sheet .lab:first-child{margin-top:0}
-#sheet input,#sheet textarea{border:1px solid var(--line);border-radius:10px;padding:10px}
+#sheet input,#sheet textarea,#sheet select{width:100%;font:16px Inter,sans-serif;color:var(--ink);background:transparent;min-height:44px;border:1px solid var(--line);border-radius:10px;padding:10px}
 textarea,input{width:100%;font:16px/1.5 Inter,system-ui,sans-serif;color:var(--ink);background:transparent;border:0;padding:0;resize:none;outline:none}
 #raw{min-height:140px}#out{min-height:200px;font-size:15px}
 .mic{display:flex;flex-direction:column;align-items:center;gap:10px;padding:8px 0 16px}

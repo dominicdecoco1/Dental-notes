@@ -1,4 +1,4 @@
-# E&D notes
+# Smart Notes
 
 A small, free web app for dictating a dental check-up and turning it into a short Exam & Diagnosis note to paste into Plato.
 
