@@ -26,7 +26,7 @@ try{navigator.storage?.persist?.()}catch{}
 const setb=$('setb');
 const openSet=()=>{if(!$('sheet').classList.contains('open'))setb.click()};
 setb.onclick=()=>{const o=$('sheet').classList.toggle('open');setb.setAttribute('aria-expanded',o);setb.textContent=o?'Done':'Settings'};
-if(!get('ed_grkey','')) openSet();
+// First open shows the normal screen; Settings opens only when the mic is tapped with no key.
 const words=()=>[...TERMS,...$('words').value.split(',').map(s=>s.trim()).filter(Boolean)];
 
 const grow=t=>{t.style.height='auto';t.style.height=t.scrollHeight+'px'};
@@ -64,7 +64,7 @@ mic.onclick=()=>{
   if(on){ $('dgkey').value.trim()?dgStop():grStop(); afterStop(); return }
   if($('dgkey').value.trim()) dgStart();
   else if($('grkey').value.trim()) grStart();
-  else {st.textContent='Add your free Groq key in Settings first.';openSet()}
+  else {st.textContent='One-time setup: add your free Groq key in Settings to start.';openSet()}
 };
 
 // ---------- Listening (default, free): phrase-by-phrase -> Groq Whisper large v3 ----------
@@ -576,7 +576,7 @@ refresh();
 
 // ---------- Updates ----------
 // The home-screen app can keep an old copy. On open, check version.json (never cached) and reload once if newer.
-const APP_VERSION='25';
+const APP_VERSION='26';
 if($('ver'))$('ver').textContent='Version '+APP_VERSION;
 fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{
   if(v&&v.version&&v.version!==APP_VERSION&&sessionStorage.getItem('reloadedFor')!==v.version){
