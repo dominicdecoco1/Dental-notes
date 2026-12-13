@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Smart Notes">
-<meta name="theme-color" content="#0b4f6c">
+<meta name="theme-color" content="#0b1f3a">
 <title>Smart Notes</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
@@ -14,11 +14,17 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=4">
 <link rel="icon" type="image/png" href="icon-512.png">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=7">
 </head>
 <body>
 <main>
-<div class="top"><h1>Smart Notes</h1><button class="ghost" id="setb" aria-expanded="false">Settings</button></div>
+<div class="top"><h1>Smart Notes</h1>
+<div class="menuwrap"><button class="ghost dots" id="menub" aria-haspopup="true" aria-expanded="false" aria-label="More">⋯</button>
+<div class="menu" id="menu" hidden>
+<button id="paste">Paste from Watch</button>
+<button id="typeit">Type instead</button>
+<button id="setb" aria-expanded="false">Settings</button>
+</div></div></div>
 
 <section class="card" id="sheet">
 <p class="lab">Groq API key (free: speech to text and note writer)</p>
@@ -38,37 +44,38 @@
 <p class="lab">Anthropic key (Claude as note writer, pay as you go)</p>
 <input type="password" id="ankey" autocomplete="off" placeholder="Leave blank to use Groq">
 </details>
+<button class="sec wide" id="setdone">Done</button>
 </section>
 
 <div class="mic">
 <button id="mic" aria-label="Start listening"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
-<span id="micl">Tap to start listening</span>
+<span id="micl">Tap to start. Your note builds when you stop.</span>
+<div id="live"></div>
+<div id="status" role="status"></div>
 </div>
 
-<section class="card">
-<p class="lab"><span>What you said</span><button class="pill" id="paste">Paste from Watch</button></p>
-<textarea id="raw" placeholder="Your words appear here as you talk. You can also type or fix things."></textarea>
-<div id="live"></div>
-</section>
-
-<label class="typerow"><span>Appointment</span><select id="type"></select></label>
-<button id="go" class="main">Make notes</button>
-<div id="status" role="status"></div>
-
-<section class="card">
-<p class="lab"><span>Notes for copying</span><button class="pill" id="copy" disabled>Copy</button></p>
+<section class="card" id="notecard" hidden>
+<p class="lab"><span>Notes for copying</span><select id="type" aria-label="Appointment type"></select></p>
 <textarea id="out" placeholder="Your dental note will appear here. Edit before copying if needed."></textarea>
 </section>
-
 <section class="card checks" id="checks" hidden>
 <p class="lab"><span>Guideline checks (not copied)</span></p>
 <ul id="checklist"></ul>
 <p class="small">Reminders from dental guidelines for your region. Your clinical judgement comes first.</p>
 </section>
+<div id="actions" hidden>
+<button id="copy" class="main" disabled>Copy</button>
+<div class="row2"><button id="redo" class="sec">Redo note</button><button id="clear" class="sec">Next patient</button></div>
+</div>
 
-<button id="clear" class="next">Next patient</button>
-<p class="fine">No names, DOBs or NHS numbers. Nothing about patients is saved on this phone.</p>
+<details id="said" hidden>
+<summary>Show what you said</summary>
+<textarea id="raw" placeholder="Type or fix what you said here."></textarea>
+<button id="go" class="sec wide">Make notes</button>
+</details>
+
+<p class="fine" id="fine">No names, DOBs or NHS numbers. Nothing about patients is saved on this phone.</p>
 </main>
-<script type="module" src="app.js?v=6"></script>
+<script type="module" src="app.js?v=8"></script>
 </body>
 </html>
