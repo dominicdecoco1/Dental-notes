@@ -503,7 +503,7 @@ function showRx(){
     let rows=g.rows;if(words.length){const ie=/Endocarditis/i.test(g.name);const m=g.rows.filter(([d,x,c,i])=>hit((ie?[d,x,c]:[d,x,c,i,tagsFor(d)]).join(' ')));rows=m.length?m:(hit(head)?g.rows:[])}
     if(!rows.length)return'';
     shown+=rows.length;
-    return `<h3 class="rxh">${hl(g.name,words)}</h3>${g.note?`<p class="rxnote">${hl(g.note,words)}</p>`:''}<table class="rxt"><thead><tr><th>Drug and prescription</th><th>Use for / cautions</th></tr></thead><tbody>${rows.map(([d,x,c,i])=>`<tr><td><button class="rxstar${favs.includes(d+'|'+x)?' on':''}" data-d="${esc(d+'|'+x)}" aria-label="${favs.includes(d+'|'+x)?'Remove from':'Add to'} favourites">${favs.includes(d+'|'+x)?'★':'☆'}</button><b>${hl(d,words)}</b><button class="rxcopy" data-rx="${esc('Rx: '+d+', '+x)}">${hl(x,words)}</button></td><td>${i?`<span class="rxi"><span class="rxil">Use for</span> ${hl(i,words)}</span>`:''}<span class="rxc">${hl(c,words)}</span></td></tr>`).join('')}</tbody></table>`;
+    return `<h3 class="rxh">${hl(g.name,words)}</h3>${g.note?`<p class="rxnote">${hl(g.note,words)}</p>`:''}<table class="rxt"><thead><tr><th>Drug and prescription</th><th>Use for / cautions</th></tr></thead><tbody>${rows.map(([d,x,c,i])=>`<tr><td><button class="rxstar${favs.includes(d+'|'+x)?' on':''}" data-d="${esc(d+'|'+x)}" aria-label="${favs.includes(d+'|'+x)?'Remove from':'Add to'} favourites">${favs.includes(d+'|'+x)?'★':'☆'}</button><b>${hl(d,words)}</b><button class="rxcopy" data-rx="${esc('Rx: '+d+', '+x)}">${hl(x,words)}</button></td><td>${i?`<span class="rxi"><span class="rxil">Use for</span> ${hl(i,words)}</span>`:''}${c?`<span class="rxc">${hl(c,words)}</span>`:''}</td></tr>`).join('')}</tbody></table>`;
   }).join('');
   $('rxbody').innerHTML=shown?html:`<p class="rxnote" style="margin-top:14px">Nothing matches "${esc(q)}". Try a drug, brand or condition, e.g. herpes, painkiller, Ponstan.</p>`;
 }
@@ -553,7 +553,7 @@ refresh();
 
 // ---------- Updates ----------
 // The home-screen app can keep an old copy. On open, check version.json (never cached) and reload once if newer.
-const APP_VERSION='23';
+const APP_VERSION='24';
 if($('ver'))$('ver').textContent='Version '+APP_VERSION;
 fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{
   if(v&&v.version&&v.version!==APP_VERSION&&sessionStorage.getItem('reloadedFor')!==v.version){
