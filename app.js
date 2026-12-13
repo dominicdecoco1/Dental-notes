@@ -218,25 +218,30 @@ function toothRule(){
   return `- Teeth: ALWAYS UK quadrant shorthand, NEVER words and never FDI numbers: UR, UL, LL, LR + tooth 1-8 with no space. "Lower right six" = LR6, "upper right central" = UR1, "upper left central" = UL1, "lower left wisdom tooth" = LL8, "upper right seven" = UR7. Primary teeth use letters: "lower left primary second molar" = LLE. A tooth described by position ("the tooth in front of the lower right wisdom tooth") becomes LR7. If the dentist says an FDI number like "46", write LR6.`;
 }
 function regionRules(){
-  if($('region').value==='sg') return `- The dentist practises in Singapore, where notes are kept very short. Skip UK-specific items: no BPE/6PPC, no radiograph justification or grading, no NICE/SDCEP/NHS/111 references in the note itself. Reminders: only safety/consent-critical gaps (MH, consent, LA details, allergies before a prescription).`;
+  if($('region').value==='sg') return `- The dentist practises in Singapore. Keep each line short, but record everything discussed in short bullet points (findings, diagnosis, options, each risk, cost, pt decision, appointments needed). Skip UK-specific items: no BPE/6PPC, no radiograph justification or grading, no NICE/SDCEP/NHS/111 references in the note itself. Reminders: only safety/consent-critical gaps (MH, consent, LA details, allergies before a prescription).`;
   return `- Reminders may also cover UK record items: MH, consent, LA details, BPE (exams), radiograph justification/grade, oral cancer screen (exams), recall interval.`;
 }
 function templateRules(){
   return `How to use the template layout(s):
 - The layout gives only the headings and their order. Fill a heading ONLY with what the dictation says. If nothing was said for a heading, DELETE the heading. Never write a default or assumed value: no "NAD", "nil", "N", "no changes", "WNL", "POIG", "consent given", drug names or doses unless they were said.
-- Only record what was actually said or asked. HPC: only the questions the dentist asked and the patient's answers (e.g. if radiation was asked, write the answer; do not add lingers, night pain, severity, swelling etc. if not asked).
+- Things the patient or dentist actually SAID count, including negatives: "no changes to health", "no new allergies", "nothing else" (meds), "no concerns" -> record them (e.g. "MH- atorvastatin only. No allergies. No changes", "C/O- nil"). Correct obvious drug misspellings (atovastatin = atorvastatin).
+- Things done and said aloud count too: "screening for oral cancer" -> "Oral cancer screening- done"; "gums look healthy" -> "Gingivae healthy".
+- Only record what was actually said or asked. A value never said (e.g. recall interval, risk levels, BPE) is left out and goes in REMINDERS instead. HPC: only the questions the dentist asked and the patient's answers (e.g. if radiation was asked, write the answer; do not add lingers, night pain, severity, swelling etc. if not asked).
 - Do NOT write a staff/surgery header (e.g. "BB/___ present", "SURGERY") and leave out "pt happy". Start with the appointment title line.
 ${$('region').value==='uk'?'- On the line straight after the title, always write: "Capacity and consent confirmed for appt to proceed".':'- Do not write a "capacity and consent confirmed" line.'}
 - If the visit covered more than one appointment type (e.g. recall exam then a filling), write each note one after another, separated by a blank line.
 
 Things the dentist says that MUST be in the note when said (never drop them):
 - Every intra-oral and extra-oral finding (caries with tooth and surface, plaque, calculus, gingivae, bleeding, wear/attrition, soft tissues).
-- Radiographs and other special investigations (sensibility tests, TTP, perio probing, photos): what was taken/done AND the findings/report, e.g. "PA 46: deep distal caries into pulp".
+- Radiographs and other special investigations (sensibility tests, TTP, perio probing, photos): what was taken/done, the reason if said (e.g. "2 yrs since last"), AND the findings, e.g. "PA 46: deep distal caries into pulp". Never assume the film type: "one on the left, one on the right" = "Radiographs L+R" (only write BW/PA/OPG if said).
 - Diagnosis.
-- Every treatment option discussed, which one the patient chose, and consent if said.
-- Risks explained to the patient, as a brief list (e.g. "Risks explained: may be unrestorable -> XLA; brittle, crown advised; failure/reinfection -> re-RCT/XLA. Pt understood").
+- Every treatment option discussed, including leaving it alone and what may happen then, which one the patient chose, cost, appointment length and number of visits if said.
+- Risks explained to the patient: a line "Risks:" then each risk as its own short "- " bullet (e.g. "- pulp may die -> RCT (up to 15%)"), then "Pt understood" if said.
 - Treatment done today, prescriptions (only drugs and doses actually said), advice given.
-- The plan in order (e.g. "NV: extirpation 46, then S&P, then complete RCT") and patient requests (e.g. "Pt would like S&P").
+- The plan in order and patient requests (e.g. "Pt would like S&P").
+- Write each finding once, under the best heading. Do not repeat a finding under the diagnosis.
+
+LAST LINE of every note, always: "NV: " + the likely next visit and what for, with length and number of visits if said (e.g. "NV: crown prep 11, 80 min (up to 3 visits)", "NV: denture fit", "NV: extirpation 46, then S&P"). If unclear write "NV: ___". Write "NV", never "Next visit". Only one NV line.
 - A standard list (risks, POIG/post-op advice, OHI) may be written out in full only when the dictation says it was given (e.g. "usual risks explained", "POIG given").
 
 Reminders (after the note, NOT part of the note):
@@ -270,6 +275,7 @@ function skeleton(text){
     if(s==='-'||s.startsWith('- ')){if(out[out.length-1]!=='- ')out.push('- ');return}
     if(/^Rx given today\s*=/.test(s)){if(!hasTx)out.push('Tx today:');return}
     const m=s.match(/^(.{1,80}?)(- |: |:$|-$)/);
+    if(m&&/^(Next visit|NV|TCA)\b/i.test(m[1].trim()))return;
     if(!m)return; // statement lines ("Pt understood and verbal consent given") are defaults: drop
     let lab=m[1].replace(/\s*\(?tooth ___.*$/,'').replace(/___/g,'').trim();
     lab=lab.replace(/^Medical History checked today$/,'MH').replace(/^Charting updated\. /,'');
@@ -358,7 +364,12 @@ function tidy(note){
     }
     out.push(l);
   }
-  return out.join('\n').replace(/\n{3,}/g,'\n\n').trim();
+  let t=out.join('\n').replace(/\n{3,}/g,'\n\n').trim();
+  // Exactly one NV line, at the very end.
+  t=t.replace(/^\s*(Next visit|TCA)\s*[:-]\s*/gim,'NV: ');
+  const nv=[...t.matchAll(/^\s*NV\s*[:-]\s*(.*)$/gim)].map(m=>m[1].trim()).filter(x=>x&&!/^_+$/.test(x));
+  t=t.replace(/^\s*NV\s*[:-].*$\n?/gim,'').trim();
+  return t?t+'\nNV: '+(nv.length?nv.join('; '):'___'):t;
 }
 // The note writer returns the note, then "REMINDERS:" and "CHECKS:" lines. Those are shown in a
 // separate box under the note and never copied.
@@ -447,7 +458,7 @@ async function claudeWrite(apiKey,p){
 function groqBody(p){
   const model=$('grmodel').value.trim()||'openai/gpt-oss-120b';
   const b={model,temperature:0.2,max_completion_tokens:4000,messages:[{role:'user',content:p}]};
-  if(model.includes('gpt-oss'))b.reasoning_effort='low';
+  if(model.includes('gpt-oss'))b.reasoning_effort=/Reply with only the template ids/.test(p)?'low':'medium';
   return b;
 }
 async function groqWrite(key,p){
@@ -484,7 +495,7 @@ refresh();
 
 // ---------- Updates ----------
 // The home-screen app can keep an old copy. On open, check version.json (never cached) and reload once if newer.
-const APP_VERSION='11';
+const APP_VERSION='12';
 if($('ver'))$('ver').textContent='Version '+APP_VERSION;
 fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{
   if(v&&v.version&&v.version!==APP_VERSION&&sessionStorage.getItem('reloadedFor')!==v.version){
