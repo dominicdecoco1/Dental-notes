@@ -66,3 +66,8 @@ main{padding-bottom:96px}
 #askmic{width:44px;height:44px;flex:none;border:1px solid var(--line);border-radius:50%;background:var(--card);color:var(--ink);display:grid;place-items:center;cursor:pointer}
 #askmic.rec{background:var(--mic);border-color:var(--mic);color:#fff;animation:askpulse 1.2s infinite}
 @keyframes askpulse{50%{opacity:.6}}
+
+.brand{display:flex;align-items:center;gap:9px;font:300 23px/1 Sora,"Inter Tight",sans-serif;letter-spacing:-.02em}
+.brand .mark{width:30px;height:30px;flex:none}
+.brand .w1{color:var(--ink)}
+.brand .w2{font-weight:600;margin-left:-3px;background:linear-gradient(90deg,#f07a65,#7cbcd9);-webkit-background-clip:text;background-clip:text;color:transparent}
