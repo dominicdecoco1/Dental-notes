@@ -14,9 +14,9 @@
 <link rel="manifest" href="manifest.json">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<link rel="apple-touch-icon" href="apple-touch-icon.png?v=42">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=43">
 <link rel="icon" type="image/png" href="icon-512.png">
-<link rel="stylesheet" href="style.css?v=42">
+<link rel="stylesheet" href="style.css?v=43">
 </head>
 <body class="home">
 <main>
@@ -25,6 +25,7 @@
 <div class="menu" id="menu" hidden>
 <button id="rxb">Prescribing</button>
 <button id="dzb">Oral diseases</button>
+<button id="medb" hidden>Medications</button>
 <button id="mronjb">MRONJ</button>
 <button id="traumab">Dental trauma</button>
 <hr class="menusep">
@@ -48,6 +49,13 @@
 <p class="small" id="refhint"></p>
 <div id="refbody"></div>
 <p class="small" id="refsrc"></p>
+</section>
+<section class="card" id="medsheet" hidden>
+<p class="lab"><span>Medications (Singapore)</span><button class="xbtn" id="medclose" aria-label="Close"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M7 7l10 10M17 7L7 17"/></svg></button></p>
+<input type="search" id="medq" placeholder="Search: drug, brand, condition (Plavix, diabetes)…" autocomplete="off" aria-label="Search medications">
+<p class="small">Common medicines your patients may take: brands, what for, and what matters for dental treatment.</p>
+<div id="medbody"></div>
+<p class="small">Brands are common Singapore examples; check the patient's own labels. General guidance from HSA product information, the Singapore National Drug Formulary and CDSS/AMS. Clinical judgement first; liaise with the patient's doctor when unsure.</p>
 </section>
 <section class="card" id="dzsheet" hidden>
 <p class="lab"><span>Common oral diseases</span><button class="xbtn" id="dzclose" aria-label="Close"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M7 7l10 10M17 7L7 17"/></svg></button></p>
@@ -121,6 +129,6 @@ LA: Lignospan 2% 1:80k, 1 cart buccal inf, BN ___"></textarea>
 </main>
 <div id="askbar"><p class="fine" id="fine">No patient identifying information.<br>Nothing about patients is saved on this phone.</p><button id="askmic" aria-label="Dictate question" title="Dictate"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><textarea id="askq" rows="1" placeholder="Ask Claude…" aria-label="Ask Claude"></textarea><button id="asksend" aria-label="Send">↑</button></div>
 
-<script type="module" src="app.js?v=42"></script>
+<script type="module" src="app.js?v=43"></script>
 </body>
 </html>

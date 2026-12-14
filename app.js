@@ -4,6 +4,7 @@ import { pickRules, rulesBlock } from "./knowledge.js";
 import { RX, TAGS, LINKS, SRC_LINKS, indicationFor } from "./prescribing.js";
 import { DISEASES } from "./diseases.js";
 import { REFS } from "./refs.js";
+import { MEDS_SG } from "./medications.js";
 
 // Dental words the speech model should listen for.
 import { WHISPER_CORE, VOCAB, FIXES } from "./vocab.js";
@@ -635,7 +636,7 @@ refresh();
 
 // ---------- Updates ----------
 // The home-screen app can keep an old copy. On open, check version.json (never cached) and reload once if newer.
-const APP_VERSION='42';
+const APP_VERSION='43';
 if($('ver'))$('ver').textContent='Version '+APP_VERSION;
 fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{
   if(v&&v.version&&v.version!==APP_VERSION&&sessionStorage.getItem('reloadedFor')!==v.version){
@@ -664,6 +665,8 @@ function askContext(q){
   const rules=rulesBlock(pickRules([],q,region,5));if(rules)parts.push('Clinical guidance:\n'+rules);
   if(/antibiot|amox|penicil|metronid|augmentin|clinda|azithro|clarithro|doxy|cephalex|painkill|analges|ibupro|paracet|ponstan|arcoxia|naproxen|celecox|dose|mg|prescri|rx|mouthwash|chlorhex|difflam|antifung|nystatin|miconaz|fluconaz|acicl|antivir|fluoride|duraphat|child|kg/.test(t))
     parts.push('Prescribing table for this region (drug | dose | notes):\n'+RX[region].groups.map(g=>g.name+(g.note?' ('+g.note+')':'')+'\n'+g.rows.map(r=>r.join(' | ')).join('\n')).join('\n\n'));
+  if(sg){const m=MEDS_SG.flatMap(g=>g.items).filter(r=>r.slice(0,2).join(' ').toLowerCase().split(/[^a-z0-9]+/).some(w=>w.length>4&&t.includes(w))).slice(0,6);
+    if(m.length)parts.push('Patient medication notes (drug | brands | for | dental):\n'+m.map(r=>r.join(' | ')).join('\n'));}
   const dz=DISEASES.filter(d=>(d.name+' '+(d.tags||'')).toLowerCase().split(/[^a-z0-9]+/).some(w=>w.length>3&&t.includes(w))).slice(0,2);
   if(dz.length)parts.push('Oral medicine notes:\n'+dz.map(d=>JSON.stringify(d)).join('\n'));
   for(const k of ['mronj','trauma'])if((k==='mronj'?/mronj|bisphos|alendron|denosum|prolia|zoledr|antiresorp|osteonecro/:/trauma|avuls|luxat|intrus|extrus|splint|fractur|knocked|concuss/).test(t))parts.push((k==='mronj'?'MRONJ':'Dental trauma')+' notes:\n'+JSON.stringify(REFS[k]).slice(0,4500));
@@ -766,3 +769,20 @@ function setTheme(t){document.documentElement.dataset.theme=t;localStorage.setIt
 document.querySelectorAll('#themes button').forEach(b=>b.onclick=()=>setTheme(b.dataset.t));
 setTheme(localStorage.getItem('ed_theme')||'glass');
 idbAll().then(o=>{if(o.ed_theme&&!localStorage.getItem('ed_theme'))setTheme(o.ed_theme)});
+
+// ---------- Medications (Singapore only) ----------
+function showMeds(){
+  const q=$('medq').value.trim().toLowerCase(), words=q.split(/\s+/).filter(Boolean);
+  const out=[];
+  for(const g of MEDS_SG){
+    const rows=g.items.filter(r=>words.every(w=>(g.group+' '+r.join(' ')).toLowerCase().includes(w)));
+    if(!rows.length)continue;
+    out.push(`<p class="rxh">${hl(g.group,words)}</p>`+rows.map(([d,b,f,n])=>`<details class="dz"${words.length?' open':''}><summary><b>${hl(d,words)}</b><span class="dzg">${hl(b,words)}</span></summary><p><span class="dzl">For</span>${hl(f,words)}</p><p><span class="dzl">Dental</span>${hl(n,words)}</p></details>`).join(''));
+  }
+  $('medbody').innerHTML=out.join('')||`<p class="rxnote" style="margin-top:14px">Nothing matches "${esc(q)}".</p>`;
+}
+function medVis(){const sg=$('region').value==='sg';$('medb').hidden=!sg;if(!sg)$('medsheet').hidden=true}
+$('medb').onclick=()=>{closeMenu();$('medq').value='';showMeds();$('medsheet').hidden=false;$('medsheet').scrollIntoView({behavior:'smooth'})};
+$('medclose').onclick=()=>{$('medsheet').hidden=true};
+$('medq').addEventListener('input',showMeds);
+$('region').addEventListener('change',medVis);medVis();setTimeout(medVis,600);
