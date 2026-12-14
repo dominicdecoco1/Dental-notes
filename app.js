@@ -612,7 +612,7 @@ refresh();
 
 // ---------- Updates ----------
 // The home-screen app can keep an old copy. On open, check version.json (never cached) and reload once if newer.
-const APP_VERSION='33';
+const APP_VERSION='34';
 if($('ver'))$('ver').textContent='Version '+APP_VERSION;
 fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{
   if(v&&v.version&&v.version!==APP_VERSION&&sessionStorage.getItem('reloadedFor')!==v.version){
@@ -671,39 +671,67 @@ async function ask(){
   catch(e){a.textContent=e.message||'Something went wrong.';askHist.pop()}
   finally{$('asksend').disabled=false}
 }
-$('asksend').onclick=ask;
-$('askq').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();ask()}});
+$('askq').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();$('asksend').click()}});
 $('askclear').onclick=()=>{askHist=[];askBox.innerHTML='';$('asksheet').hidden=true};
 $('askq').addEventListener('input',()=>grow($('askq')));
 
-// Dictate a question into the Ask box (tap to start, tap to stop). Uses Groq Whisper with the dental word list.
-let askRec=null;
-$('askmic').onclick=async()=>{
-  const b=$('askmic'), q=$('askq'), gk=$('grkey').value.trim();
-  if(askRec){askRec.stop();return}
+// Dictate a question into the Ask box: live, phrase by phrase (cut at short pauses), with the dental word list.
+// Tap ↑ while still talking: the mic stops, the last phrase is added, then the question is sent.
+const ask$={on:false,stream:null,ctx:null,rec:null,parts:[],t0:0,quiet:0,seq:0,next:0,done:new Map(),pending:0,base:'',timer:null};
+function askFlush(){const q=$('askq');while(ask$.done.has(ask$.next)){const t=ask$.done.get(ask$.next);ask$.done.delete(ask$.next);ask$.next++;if(t){ask$.base=(ask$.base?ask$.base+' ':'')+t}}q.value=ask$.base;grow(q)}
+async function askTranscribe(blob,n){
+  if(blob.size<1500){ask$.done.set(n,'');askFlush();return}
+  ask$.pending++;
+  let t='';
+  try{
+    const fd=new FormData(), ext=blob.type.includes('mp4')?'m4a':blob.type.includes('ogg')?'ogg':'webm';
+    fd.append('file',blob,'q.'+ext);fd.append('model','whisper-large-v3');fd.append('language','en');fd.append('temperature','0');
+    fd.append('prompt',('Dental question. '+TERMS.join(', ')+'. '+ask$.base.slice(-150)).slice(-850));
+    const res=await fetch(GROQ+'/audio/transcriptions',{method:'POST',headers:{Authorization:'Bearer '+$('grkey').value.trim()},body:fd});
+    if(!res.ok)throw new Error(res.status===429?'Free limit reached, try again in a minute.':'Could not transcribe ('+res.status+').');
+    t=((await res.json()).text||'').replace(/\b(thank(s| you) (so much )?for watching|please subscribe)[.!]?/gi,'').trim();
+    if(/^\s*(thank you\.?|you\.?|\.)?\s*$/i.test(t))t='';
+  }catch(e){$('askq').placeholder=e.message||'Could not transcribe.'}
+  finally{ask$.pending--;ask$.done.set(n,t);askFlush()}
+}
+function askNewRec(){
+  const type=['audio/mp4','audio/webm;codecs=opus','audio/webm'].find(t=>window.MediaRecorder&&MediaRecorder.isTypeSupported(t));
+  const r=new MediaRecorder(ask$.stream,type?{mimeType:type}:undefined), parts=[], n=ask$.seq++;
+  r.ondataavailable=e=>{if(e.data.size)parts.push(e.data)};
+  r.onstop=()=>askTranscribe(new Blob(parts,{type:r.mimeType||type||'audio/webm'}),n);
+  r.start();ask$.rec=r;ask$.t0=Date.now();ask$.quiet=0;
+}
+async function askMicStart(){
+  const q=$('askq'), gk=$('grkey').value.trim();
   if(on){q.placeholder='Stop the note mic first.';return}
   if(!gk){q.placeholder='Add your free Groq key in Settings to dictate.';openSet();return}
-  let s;try{s=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,channelCount:1}})}catch{q.placeholder='Microphone not allowed.';return}
-  const type=['audio/mp4','audio/webm;codecs=opus','audio/webm'].find(t=>window.MediaRecorder&&MediaRecorder.isTypeSupported(t));
-  const r=new MediaRecorder(s,type?{mimeType:type}:undefined), parts=[];
-  askRec=r;b.classList.add('rec');q.placeholder='Listening… tap the mic to stop';
-  r.ondataavailable=e=>{if(e.data.size)parts.push(e.data)};
-  r.onstop=async()=>{
-    askRec=null;b.classList.remove('rec');s.getTracks().forEach(t=>t.stop());
-    const blob=new Blob(parts,{type:r.mimeType||type||'audio/webm'});
-    if(blob.size<1500){q.placeholder='Ask Claude…';return}
-    q.placeholder='Transcribing…';b.disabled=true;
-    try{
-      const fd=new FormData(), ext=blob.type.includes('mp4')?'m4a':blob.type.includes('ogg')?'ogg':'webm';
-      fd.append('file',blob,'q.'+ext);fd.append('model','whisper-large-v3');fd.append('language','en');fd.append('temperature','0');
-      fd.append('prompt',('Dental question. '+TERMS.join(', ')).slice(0,800));
-      const res=await fetch(GROQ+'/audio/transcriptions',{method:'POST',headers:{Authorization:'Bearer '+gk},body:fd});
-      if(!res.ok)throw new Error(res.status===429?'Free limit reached, try again in a minute.':'Could not transcribe ('+res.status+').');
-      let t=((await res.json()).text||'').replace(/\b(thank(s| you) (so much )?for watching|please subscribe)[.!]?/gi,'').trim();
-      if(t){q.value=(q.value.trim()?q.value.trim()+' ':'')+t;grow(q);q.focus()}
-      q.placeholder='Ask Claude…';
-    }catch(e){q.placeholder=e.message||'Could not transcribe.'}
-    finally{b.disabled=false}
-  };
-  r.start();
-};
+  try{ask$.stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,channelCount:1}})}catch{q.placeholder='Microphone not allowed.';return}
+  ask$.on=true;ask$.base=q.value.trim();ask$.seq=ask$.next=0;ask$.done.clear();
+  $('askmic').classList.add('rec');q.placeholder='Listening… tap ↑ to send';
+  try{
+    ask$.ctx=new (window.AudioContext||window.webkitAudioContext)();
+    const an=ask$.ctx.createAnalyser();an.fftSize=1024;ask$.ctx.createMediaStreamSource(ask$.stream).connect(an);
+    const buf=new Uint8Array(an.fftSize);
+    ask$.timer=setInterval(()=>{
+      an.getByteTimeDomainData(buf);let sum=0;for(const v of buf){const x=(v-128)/128;sum+=x*x}
+      const rms=Math.sqrt(sum/buf.length), age=Date.now()-ask$.t0;
+      ask$.quiet=rms<0.02?ask$.quiet+100:0;
+      // Cut a phrase at a pause (after 1.5 s of audio) or every 10 s.
+      if((ask$.quiet>=600&&age>1500)||age>10000){ask$.rec.stop();askNewRec()}
+    },100);
+  }catch{ask$.timer=setInterval(()=>{if(Date.now()-ask$.t0>4000){ask$.rec.stop();askNewRec()}},250)}
+  askNewRec();
+}
+async function askMicStop(){
+  if(!ask$.on)return;
+  ask$.on=false;clearInterval(ask$.timer);
+  try{ask$.rec.stop()}catch{}
+  ask$.stream.getTracks().forEach(t=>t.stop());try{ask$.ctx&&ask$.ctx.close()}catch{}
+  $('askmic').classList.remove('rec');$('askq').placeholder='Ask Claude…';
+  await new Promise(r=>setTimeout(r,300));
+  for(let i=0;i<100&&(ask$.pending>0||ask$.done.size||ask$.next<ask$.seq);i++)await new Promise(r=>setTimeout(r,150));
+}
+$('askmic').onclick=()=>ask$.on?askMicStop():askMicStart();
+// Send while the mic is on: stop, wait for the last phrase, then ask.
+$('asksend').onclick=async()=>{if(ask$.on){$('asksend').disabled=true;await askMicStop();$('asksend').disabled=false}ask()};
+$('askq').addEventListener('input',()=>{if(ask$.on)ask$.base=$('askq').value.trim()});
