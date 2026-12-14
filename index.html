@@ -13,9 +13,9 @@
 <link rel="manifest" href="manifest.json">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<link rel="apple-touch-icon" href="apple-touch-icon.png?v=39">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=40">
 <link rel="icon" type="image/png" href="icon-512.png">
-<link rel="stylesheet" href="style.css?v=39">
+<link rel="stylesheet" href="style.css?v=40">
 </head>
 <body class="home">
 <main>
@@ -34,7 +34,7 @@
 
 
 <section class="card" id="rxsheet" hidden>
-<p class="lab"><span id="rxtitle">Prescribing</span><button class="pill" id="rxclose">Close</button></p>
+<p class="lab"><span id="rxtitle">Prescribing</span><button class="xbtn" id="rxclose" aria-label="Close"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M7 7l10 10M17 7L7 17"/></svg></button></p>
 <input type="search" id="rxq" placeholder="Search: drug, brand, condition (abscess, herpes, ulcer)…" autocomplete="off" aria-label="Search prescribing">
 <p class="small">Tap a prescription to copy it. Tap ☆ to add a favourite (shown first).</p>
 <div id="rxbody"></div>
@@ -42,14 +42,14 @@
 </section>
 
 <section class="card" id="refsheet" hidden>
-<p class="lab"><span id="reftitle">MRONJ</span><button class="pill" id="refclose">Close</button></p>
+<p class="lab"><span id="reftitle">MRONJ</span><button class="xbtn" id="refclose" aria-label="Close"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M7 7l10 10M17 7L7 17"/></svg></button></p>
 <input type="search" id="refq" autocomplete="off" aria-label="Search">
 <p class="small" id="refhint"></p>
 <div id="refbody"></div>
 <p class="small" id="refsrc"></p>
 </section>
 <section class="card" id="dzsheet" hidden>
-<p class="lab"><span>Common oral diseases</span><button class="pill" id="dzclose">Close</button></p>
+<p class="lab"><span>Common oral diseases</span><button class="xbtn" id="dzclose" aria-label="Close"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M7 7l10 10M17 7L7 17"/></svg></button></p>
 <input type="search" id="dzq" placeholder="Search: herpes, white patch, denture…" autocomplete="off" aria-label="Search oral diseases">
 <p class="small">Tap a condition to open it. Photos open on DermNet or an image search.</p>
 <div id="dzbody"></div>
@@ -118,6 +118,6 @@ LA: Lignospan 2% 1:80k, 1 cart buccal inf, BN ___"></textarea>
 </main>
 <div id="askbar"><p class="fine" id="fine">No patient identifying information.<br>Nothing about patients is saved on this phone.</p><button id="askmic" aria-label="Dictate question" title="Dictate"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><textarea id="askq" rows="1" placeholder="Ask Claude…" aria-label="Ask Claude"></textarea><button id="asksend" aria-label="Send">↑</button></div>
 
-<script type="module" src="app.js?v=39"></script>
+<script type="module" src="app.js?v=40"></script>
 </body>
 </html>

@@ -82,3 +82,23 @@ body.home .mic{margin-top:max(0px,calc(50vh - 165px))}
 
 #askbar .fine{flex-basis:100%;margin:0 0 2px;text-align:center;font-size:12px;line-height:1.35;color:var(--muted)}
 main{padding-bottom:130px}
+
+/* Liquid glass 1A */
+@media (prefers-color-scheme: dark){
+html{background:#0b1114}
+body{background:transparent}
+body::before{content:"";position:fixed;inset:-20%;z-index:-1;pointer-events:none;
+ background:radial-gradient(38% 30% at 18% 52%,rgba(240,122,101,.20),transparent 70%),radial-gradient(40% 32% at 85% 70%,rgba(47,111,147,.32),transparent 70%),radial-gradient(35% 25% at 80% 12%,rgba(47,111,147,.18),transparent 70%),#0b1114}
+:root{--card:rgba(22,31,36,var(--ga,.55));--glassline:rgba(255,255,255,.12)}
+.card,.menu,#live,button.sec,.chips button,#askbar textarea,#askmic,#rxq,details#said textarea{
+ background:rgba(22,31,36,var(--ga,.55));border-color:var(--glassline)!important;
+ -webkit-backdrop-filter:blur(20px) saturate(160%);backdrop-filter:blur(20px) saturate(160%);
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 8px 28px rgba(0,0,0,.22)}
+.dots{width:40px;height:40px;border-radius:50%;background:rgba(22,31,36,var(--ga,.55));border:1px solid var(--glassline);box-shadow:inset 0 1px 0 rgba(255,255,255,.14);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
+#askbar{background:rgba(11,17,20,.55);-webkit-backdrop-filter:blur(24px) saturate(160%);backdrop-filter:blur(24px) saturate(160%);border-top-color:var(--glassline)}
+#mic:not(.on){box-shadow:0 0 0 10px rgba(255,255,255,.05),0 0 0 11px rgba(255,255,255,.12),0 10px 40px rgba(240,122,101,.45)}
+}
+
+.xbtn{width:34px;height:34px;flex:none;border-radius:50%;display:grid;place-items:center;cursor:pointer;color:var(--ink);background:light-dark(rgba(0,0,0,.05),rgba(255,255,255,.08));border:1px solid light-dark(#dfe6e9,rgba(255,255,255,.16));box-shadow:inset 0 1px 0 rgba(255,255,255,.14);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);padding:0}
+.pill{font:500 13px Inter,sans-serif;color:var(--ink);padding:6px 12px;border-radius:14px;cursor:pointer;background:light-dark(rgba(0,0,0,.05),rgba(255,255,255,.08));border:1px solid light-dark(#dfe6e9,rgba(255,255,255,.16))}
+@media (prefers-color-scheme: dark){.menu{background:rgba(22,31,36,.82)}}
