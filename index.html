@@ -10,12 +10,13 @@
 <title>Smart Notes</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@700&family=Sora:wght@300;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<script>document.documentElement.dataset.theme=localStorage.getItem("ed_theme")||"glass"</script>
 <link rel="manifest" href="manifest.json">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<link rel="apple-touch-icon" href="apple-touch-icon.png?v=40">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=41">
 <link rel="icon" type="image/png" href="icon-512.png">
-<link rel="stylesheet" href="style.css?v=40">
+<link rel="stylesheet" href="style.css?v=41">
 </head>
 <body class="home">
 <main>
@@ -60,6 +61,8 @@
 <p class="lab">Groq API key (free: speech to text and note writer)</p>
 <input type="password" id="grkey" autocomplete="off" placeholder="gsk_...">
 <p class="small" id="keyst">Keys are kept only on this phone. Never share a screenshot of this screen.</p>
+<p class="lab">Theme</p>
+<div class="themes" id="themes"><button data-t="classic">Original</button><button data-t="glass">Liquid glass</button><button data-t="lightglass">Light glass</button></div>
 <p class="lab">Region (note style)</p>
 <select id="region"><option value="uk">UK (full notes, BPE)</option><option value="sg">Singapore (shorter notes, no BPE)</option></select>
 <p class="lab">LA list (one per line)</p>
@@ -118,6 +121,6 @@ LA: Lignospan 2% 1:80k, 1 cart buccal inf, BN ___"></textarea>
 </main>
 <div id="askbar"><p class="fine" id="fine">No patient identifying information.<br>Nothing about patients is saved on this phone.</p><button id="askmic" aria-label="Dictate question" title="Dictate"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><textarea id="askq" rows="1" placeholder="Ask Claude…" aria-label="Ask Claude"></textarea><button id="asksend" aria-label="Send">↑</button></div>
 
-<script type="module" src="app.js?v=40"></script>
+<script type="module" src="app.js?v=41"></script>
 </body>
 </html>

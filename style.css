@@ -83,22 +83,32 @@ body.home .mic{margin-top:max(0px,calc(50vh - 165px))}
 #askbar .fine{flex-basis:100%;margin:0 0 2px;text-align:center;font-size:12px;line-height:1.35;color:var(--muted)}
 main{padding-bottom:130px}
 
-/* Liquid glass 1A */
-@media (prefers-color-scheme: dark){
-html{background:#0b1114}
-body{background:transparent}
-body::before{content:"";position:fixed;inset:-20%;z-index:-1;pointer-events:none;
- background:radial-gradient(38% 30% at 18% 52%,rgba(240,122,101,.20),transparent 70%),radial-gradient(40% 32% at 85% 70%,rgba(47,111,147,.32),transparent 70%),radial-gradient(35% 25% at 80% 12%,rgba(47,111,147,.18),transparent 70%),#0b1114}
-:root{--card:rgba(22,31,36,var(--ga,.55));--glassline:rgba(255,255,255,.12)}
-.card,.menu,#live,button.sec,.chips button,#askbar textarea,#askmic,#rxq,details#said textarea{
- background:rgba(22,31,36,var(--ga,.55));border-color:var(--glassline)!important;
+/* Themes: html[data-theme] = classic (original, follows phone light/dark), glass (dark liquid glass 55%), lightglass */
+html[data-theme="glass"]{color-scheme:dark;background:#0b1114}
+html[data-theme="lightglass"]{color-scheme:light;background:#eef2f5}
+html[data-theme="glass"] body,html[data-theme="lightglass"] body{background:transparent}
+html[data-theme="glass"] body::before,html[data-theme="lightglass"] body::before{content:"";position:fixed;inset:-20%;z-index:-1;pointer-events:none}
+html[data-theme="glass"] body::before{background:radial-gradient(38% 30% at 18% 52%,rgba(240,122,101,.20),transparent 70%),radial-gradient(40% 32% at 85% 70%,rgba(47,111,147,.32),transparent 70%),radial-gradient(35% 25% at 80% 12%,rgba(47,111,147,.18),transparent 70%),#0b1114}
+html[data-theme="lightglass"] body::before{background:radial-gradient(40% 30% at 15% 45%,rgba(247,167,150,.55),transparent 70%),radial-gradient(42% 32% at 85% 65%,rgba(156,201,222,.6),transparent 70%),radial-gradient(35% 25% at 35% 92%,rgba(207,227,255,.7),transparent 70%),#eef2f5}
+html[data-theme="glass"]{--card:rgba(22,31,36,.55);--glassline:rgba(255,255,255,.12);--gbg:rgba(22,31,36,.55);--ghi:rgba(255,255,255,.14)}
+html[data-theme="lightglass"]{--card:rgba(255,255,255,.5);--glassline:rgba(255,255,255,.75);--gbg:rgba(255,255,255,.5);--ghi:rgba(255,255,255,.9)}
+html[data-theme$="glass"] :is(.card,.menu,#live,button.sec,.chips button,#askbar textarea,#askmic,#rxq,details#said textarea){
+ background:var(--gbg);border-color:var(--glassline)!important;
  -webkit-backdrop-filter:blur(20px) saturate(160%);backdrop-filter:blur(20px) saturate(160%);
- box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 8px 28px rgba(0,0,0,.22)}
-.dots{width:40px;height:40px;border-radius:50%;background:rgba(22,31,36,var(--ga,.55));border:1px solid var(--glassline);box-shadow:inset 0 1px 0 rgba(255,255,255,.14);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
-#askbar{background:rgba(11,17,20,.55);-webkit-backdrop-filter:blur(24px) saturate(160%);backdrop-filter:blur(24px) saturate(160%);border-top-color:var(--glassline)}
-#mic:not(.on){box-shadow:0 0 0 10px rgba(255,255,255,.05),0 0 0 11px rgba(255,255,255,.12),0 10px 40px rgba(240,122,101,.45)}
-}
+ box-shadow:inset 0 1px 0 var(--ghi),0 8px 28px rgba(0,0,0,.12)}
+html[data-theme$="glass"] .dots{width:40px;height:40px;border-radius:50%;background:var(--gbg);border:1px solid var(--glassline);box-shadow:inset 0 1px 0 var(--ghi);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
+html[data-theme="glass"] #askbar{background:rgba(11,17,20,.55);-webkit-backdrop-filter:blur(24px) saturate(160%);backdrop-filter:blur(24px) saturate(160%);border-top-color:var(--glassline)}
+html[data-theme="lightglass"] #askbar{background:rgba(238,242,245,.55);-webkit-backdrop-filter:blur(24px) saturate(160%);backdrop-filter:blur(24px) saturate(160%);border-top-color:var(--glassline)}
+html[data-theme="glass"] #mic:not(.on){box-shadow:0 0 0 10px rgba(255,255,255,.05),0 0 0 11px rgba(255,255,255,.12),0 10px 40px rgba(240,122,101,.45)}
+html[data-theme="lightglass"] #mic:not(.on){box-shadow:0 0 0 10px rgba(255,255,255,.35),0 0 0 11px rgba(255,255,255,.8),0 12px 40px rgba(240,122,101,.4)}
+html[data-theme="glass"] .menu{background:rgba(22,31,36,.82)}
+html[data-theme="lightglass"] .menu{background:rgba(255,255,255,.82)}
+.themes{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.themes button{min-height:70px;border-radius:14px;border:2px solid var(--line);font:500 13px Inter,sans-serif;color:#fff;cursor:pointer;display:flex;align-items:flex-end;justify-content:center;padding:8px 4px}
+.themes button.on{border-color:var(--mic)}
+.themes [data-t=classic]{background:linear-gradient(135deg,#0b1114 68%,#f6f8f9 68%);color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.6)}
+.themes [data-t=glass]{background:radial-gradient(60% 60% at 25% 40%,rgba(240,122,101,.55),transparent),radial-gradient(60% 60% at 80% 80%,rgba(47,111,147,.7),transparent),#0b1114}
+.themes [data-t=lightglass]{background:radial-gradient(60% 60% at 25% 40%,rgba(247,167,150,.8),transparent),radial-gradient(60% 60% at 80% 80%,rgba(156,201,222,.9),transparent),#eef2f5;color:#12222b}
 
 .xbtn{width:34px;height:34px;flex:none;border-radius:50%;display:grid;place-items:center;cursor:pointer;color:var(--ink);background:light-dark(rgba(0,0,0,.05),rgba(255,255,255,.08));border:1px solid light-dark(#dfe6e9,rgba(255,255,255,.16));box-shadow:inset 0 1px 0 rgba(255,255,255,.14);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);padding:0}
 .pill{font:500 13px Inter,sans-serif;color:var(--ink);padding:6px 12px;border-radius:14px;cursor:pointer;background:light-dark(rgba(0,0,0,.05),rgba(255,255,255,.08));border:1px solid light-dark(#dfe6e9,rgba(255,255,255,.16))}
-@media (prefers-color-scheme: dark){.menu{background:rgba(22,31,36,.82)}}

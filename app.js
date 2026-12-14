@@ -627,7 +627,7 @@ refresh();
 
 // ---------- Updates ----------
 // The home-screen app can keep an old copy. On open, check version.json (never cached) and reload once if newer.
-const APP_VERSION='40';
+const APP_VERSION='41';
 if($('ver'))$('ver').textContent='Version '+APP_VERSION;
 fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{
   if(v&&v.version&&v.version!==APP_VERSION&&sessionStorage.getItem('reloadedFor')!==v.version){
@@ -750,3 +750,11 @@ $('askmic').onclick=()=>ask$.on?askMicStop():askMicStart();
 // Send while the mic is on: stop, wait for the last phrase, then ask.
 $('asksend').onclick=async()=>{if(ask$.on){$('asksend').disabled=true;await askMicStop();$('asksend').disabled=false}ask()};
 $('askq').addEventListener('input',()=>{if(ask$.on)ask$.base=$('askq').value.trim()});
+
+// ---------- Theme (Settings): Original / Liquid glass / Light glass ----------
+function setTheme(t){document.documentElement.dataset.theme=t;localStorage.setItem('ed_theme',t);idbPut('ed_theme',t);
+  document.querySelectorAll('#themes button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
+  const m=document.querySelector('meta[name=theme-color]');if(m)m.content=t==='lightglass'?'#eef2f5':t==='glass'?'#0b1114':'#0b1f3a'}
+document.querySelectorAll('#themes button').forEach(b=>b.onclick=()=>setTheme(b.dataset.t));
+setTheme(localStorage.getItem('ed_theme')||'glass');
+idbAll().then(o=>{if(o.ed_theme&&!localStorage.getItem('ed_theme'))setTheme(o.ed_theme)});
