@@ -612,7 +612,7 @@ refresh();
 
 // ---------- Updates ----------
 // The home-screen app can keep an old copy. On open, check version.json (never cached) and reload once if newer.
-const APP_VERSION='30';
+const APP_VERSION='31';
 if($('ver'))$('ver').textContent='Version '+APP_VERSION;
 fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{
   if(v&&v.version&&v.version!==APP_VERSION&&sessionStorage.getItem('reloadedFor')!==v.version){
@@ -630,3 +630,49 @@ function drawLA(){
   box.hidden=!l.length;
 }
 $('lalines').addEventListener('input',drawLA);drawLA();setTimeout(drawLA,500);
+
+// ---------- Ask Claude: questions answered from the app's guidance for your region ----------
+let askHist=[];
+const askBox=$('askmsgs');
+function addMsg(cls,text){const d=document.createElement('div');d.className=cls;d.textContent=text;askBox.appendChild(d);d.scrollIntoView({behavior:'smooth',block:'nearest'});return d}
+function askContext(q){
+  const region=$('region').value, sg=region==='sg', t=q.toLowerCase();
+  const parts=[];
+  const rules=rulesBlock(pickRules([],q,region,5));if(rules)parts.push('Clinical guidance:\n'+rules);
+  if(/antibiot|amox|penicil|metronid|augmentin|clinda|azithro|clarithro|doxy|cephalex|painkill|analges|ibupro|paracet|ponstan|arcoxia|naproxen|celecox|dose|mg|prescri|rx|mouthwash|chlorhex|difflam|antifung|nystatin|miconaz|fluconaz|acicl|antivir|fluoride|duraphat|child|kg/.test(t))
+    parts.push('Prescribing table for this region (drug | dose | notes):\n'+RX[region].groups.map(g=>g.name+(g.note?' ('+g.note+')':'')+'\n'+g.rows.map(r=>r.join(' | ')).join('\n')).join('\n\n'));
+  const dz=DISEASES.filter(d=>(d.name+' '+(d.tags||'')).toLowerCase().split(/[^a-z0-9]+/).some(w=>w.length>3&&t.includes(w))).slice(0,2);
+  if(dz.length)parts.push('Oral medicine notes:\n'+dz.map(d=>JSON.stringify(d)).join('\n'));
+  for(const k of ['mronj','trauma'])if((k==='mronj'?/mronj|bisphos|alendron|denosum|prolia|zoledr|antiresorp|osteonecro/:/trauma|avuls|luxat|intrus|extrus|splint|fractur|knocked|concuss/).test(t))parts.push((k==='mronj'?'MRONJ':'Dental trauma')+' notes:\n'+JSON.stringify(REFS[k]).slice(0,4500));
+  return `You are a helpful assistant for a dentist practising in ${sg?'Singapore':'the UK'}, inside their note-taking app. Answer briefly and practically: short bullet points, doses written like "Amoxicillin 500mg caps, 1 TDS x 5/7", teeth as ${sg?'FDI numbers (46)':'UK notation (LR6)'}, periods as x/12, x/52, x/7. ${sg?'Use Singapore and Singapore-endorsed guidance (CDSS/AMS, SDC, MOH, HSA); do not cite UK bodies like NICE or SDCEP.':'Use UK guidance (SDCEP, NICE, FGDP, BSP, BNF).'} Prefer the reference material below when it applies, and name the source in brackets. If unsure, say so and say what to check. Never ask for or repeat patient names, NRIC/NHS numbers or contact details. Plain text, no markdown headings or bold.${parts.length?'\n\nReference material from the app:\n'+parts.join('\n\n'):''}`;
+}
+async function askModel(system,msgs){
+  const ak=$('ankey').value.trim(), gk=$('grkey').value.trim();
+  if(ak){
+    const client=new Anthropic({apiKey:ak,dangerouslyAllowBrowser:true});
+    const m=await client.beta.messages.create({model:'claude-opus-5-5',max_tokens:4000,output_config:{effort:'low'},betas:['server-side-fallback-2026-07-01'],fallbacks:'default',system,messages:msgs});
+    if(m.stop_reason==='refusal')return 'Sorry, I can\'t help with that one.';
+    return m.content.filter(b=>b.type==='text').map(b=>b.text).join('').trim();
+  }
+  if(!gk)throw new Error('Add your free Groq key in Settings first.');
+  const model=$('grmodel').value.trim()||'openai/gpt-oss-120b';
+  const body={model,temperature:0.3,max_completion_tokens:2500,messages:[{role:'system',content:system},...msgs]};
+  if(model.includes('gpt-oss'))body.reasoning_effort='low';
+  const r=await fetch(GROQ+'/chat/completions',{method:'POST',headers:{Authorization:'Bearer '+gk,'Content-Type':'application/json'},body:JSON.stringify(body)});
+  if(!r.ok)throw new Error(r.status===401?'Groq key not accepted. Check Settings.':r.status===429?'Free limit reached for now, try again in a minute.':'Error '+r.status);
+  const j=await r.json();return (j.choices?.[0]?.message?.content||'').replace(/\*\*/g,'').replace(/^#+\s*/gm,'').trim();
+}
+async function ask(){
+  const q=$('askq').value.trim();if(!q)return;
+  if(!$('ankey').value.trim()&&!$('grkey').value.trim()){addMsg('a','Add your free Groq key in Settings first.');openSet();return}
+  $('askq').value='';addMsg('q',q);const a=addMsg('a','Thinking…');$('asksend').disabled=true;
+  askHist.push({role:'user',content:q});askHist=askHist.slice(-8);
+  try{const ans=await askModel(askContext(askHist.filter(m=>m.role==='user').map(m=>m.content).join(' ')),askHist);a.textContent=ans||'No answer came back. Try again.';askHist.push({role:'assistant',content:ans})}
+  catch(e){a.textContent=e.message||'Something went wrong.';askHist.pop()}
+  finally{$('asksend').disabled=false}
+}
+$('askb').onclick=()=>{closeMenu();$('asksheet').hidden=false;$('asksheet').scrollIntoView({behavior:'smooth'});setTimeout(()=>$('askq').focus(),300)};
+$('askclose').onclick=()=>{$('asksheet').hidden=true};
+$('asksend').onclick=ask;
+$('askq').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();ask()}});
+$('askclear').onclick=()=>{askHist=[];askBox.innerHTML='';$('askq').focus()};

@@ -52,3 +52,9 @@ a.src{display:inline-block;font-weight:600;font-size:.92em;color:#0d6e8a;backgro
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 #lalines{width:100%;min-height:4.5em;font:inherit;font-size:15px}
 .chips button{border:1px solid var(--line);background:var(--card);color:var(--pri2);font:500 14px Inter,sans-serif;min-height:36px;padding:0 12px;border-radius:18px;cursor:pointer;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+#askmsgs{display:flex;flex-direction:column;gap:8px;margin:6px 0 10px}
+#askmsgs .q,#askmsgs .a{white-space:pre-wrap;border-radius:12px;padding:10px 12px;font-size:15px;line-height:1.45}
+#askmsgs .q{align-self:flex-end;background:var(--pri);color:#fff;max-width:85%}
+#askmsgs .a{background:light-dark(#f1f5f7,#1b252a);border:1px solid var(--line)}
+#askq{border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:8px}
