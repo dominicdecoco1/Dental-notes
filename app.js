@@ -6,7 +6,8 @@ import { DISEASES } from "./diseases.js";
 import { REFS } from "./refs.js";
 
 // Dental words the speech model should listen for.
-const TERMS = ["BPE","caries","amalgam","composite","glass ionomer","mesial","distal","occlusal","buccal","lingual","palatal","incisal","cervical","bitewing","periapical","OPG","gingivitis","periodontitis","recession","furcation","pocketing","calculus","plaque","TMJ","NAD","OHI","interdental","fissure sealant","fluoride varnish","Duraphat","root canal","endodontic","pulpitis","apical periodontitis","crown","onlay","veneer","bridge","implant","denture","extraction","abfraction","attrition","erosion","abrasion","tooth wear","sensitivity","mobility","fracture","overjet","overbite","crossbite","Invisalign","wisdom tooth","pericoronitis","ulcer","leukoplakia","lichen planus","tori","scale and polish","radiograph","grade A","Plato","Augmentin","Ponstan","Arcoxia","Celebrex","Panadol","Brufen","Difflam","Septanest"];
+import { WHISPER_CORE, VOCAB, FIXES } from "./vocab.js";
+const TERMS = WHISPER_CORE;
 const GROQ='https://api.groq.com/openai/v1';
 
 const $ = id => document.getElementById(id);
@@ -39,7 +40,7 @@ function resetClear(){clearTimeout(armed);armed=null;clr.classList.remove('warn'
 clr.onclick=()=>{
   if(on){st.textContent='Stop the mic first.';return}
   if(out.value.trim()&&!copied&&!armed){clr.classList.add('warn');clr.textContent='Note not copied yet. Tap again to clear';armed=setTimeout(resetClear,4000);return}
-  resetClear();
+  resetClear();finishCopy('');
   raw.value='';out.value='';live.textContent='';copied=false;$('copy').disabled=true;grow(raw);grow(out);$('said').open=false;typing=false;refresh();ui(false);
   st.textContent='Cleared. Ready for the next patient.';window.scrollTo({top:0,behavior:'smooth'});
 };
@@ -61,7 +62,7 @@ function addText(t){t=t.trim();if(!t)return;raw.value+=(raw.value&&!/\s$/.test(r
 async function keepAwake(){try{wake=await navigator.wakeLock?.request('screen')}catch{}}
 function letSleep(){try{wake&&wake.release()}catch{};wake=null}
 mic.onclick=()=>{
-  if(on){ $('dgkey').value.trim()?dgStop():grStop(); afterStop(); return }
+  if(on){ armCopy(); $('dgkey').value.trim()?dgStop():grStop(); afterStop(); return }
   if($('dgkey').value.trim()) dgStart();
   else if($('grkey').value.trim()) grStart();
   else {st.textContent='One-time setup: add your free Groq key in Settings to start.';openSet()}
@@ -73,8 +74,10 @@ let rec=null, recStream=null, vadCtx=null, vadTimer=null, seq=0, nextSeq=0;
 const done=new Map();
 function whisperPrompt(){
   // Whisper uses this as spelling context (max ~224 tokens): dental words plus the end of what was just said.
-  const tail=raw.value.slice(-200);
-  return ('Dental appointment dictation. '+words().join(', ')+'. '+tail).slice(-850);
+  // Custom words first so they are never cut, then the core list, then the last words said.
+  const tail=raw.value.slice(-220), mine=$('words').value.split(',').map(s=>s.trim()).filter(Boolean);
+  let list='';for(const w of [...mine,...TERMS]){if(list.length+w.length+2>820-tail.length)break;list+=(list?', ':'')+w}
+  return 'Dental appointment dictation. '+list+'. '+tail;
 }
 function flush(){
   // Add finished phrases in the order they were spoken, even if replies come back out of order.
@@ -202,7 +205,14 @@ function dgStop(){
 
 // ---------- Note writer ----------
 const byId=id=>TEMPLATES.find(t=>t.id===id);
-function styleRules(){
+const tname=id=>id==='recall'&&$('region').value==='sg'?'Checkup':byId(id).name.split(' (')[0];
+// Only glossary words that look like something in the dictation (keeps the prompt within the free limit).
+function glossary(text){
+  const t=' '+(text||'').toLowerCase().replace(/[^a-z0-9/&\s-]/g,' ')+' ';
+  const hit=w=>{const k=w.toLowerCase();return k.length<5?t.includes(' '+k+' '):t.includes(k.slice(0,4))};
+  return VOCAB.filter(hit).slice(0,160).join(', ')||'n/a';
+}
+function styleRules(text){
   const extra=$('extra').value.trim();
   return `Style rules:
 - Be as terse as possible: the fewest words that keep the full clinical meaning. Telegraphic style, no full sentences, no filler ("patient reports", "noted", "there is").
@@ -211,6 +221,9 @@ function styleRules(){
 ${toothRule()}
 - If only a region is given and no tooth can be worked out, use URQ, ULQ, LLQ, LRQ (or "upper anteriors", "lower anteriors").
 - Fracture is written as "#", e.g. "Horizontal # 21".
+- Time periods: months as x/12 (3 months = 3/12, 6 months = 6/12, 7 months = 7/12), weeks as x/52 (2 weeks = 2/52), days as x/7 (5 days = 5/7). "Usual/routine/normal recall" = "Recall 6/12". Never write a recall interval that was not said.
+- Spell dental terms, materials and drugs correctly. Glossary: ${glossary(text)}.
+- Typical speech-to-text mishearings: ${FIXES}
 - The dictation is a speech-to-text transcript and may contain misheard words, filler, repeats and self-corrections ("no wait, the 47"). Interpret it as the dentist meant it. Common mishearings: "sex"/"sick"/"sticks" = six, "for" = four, "ate" = eight, "too" = two (e.g. "lower right sex" = lower right six). The tooth the DENTIST names wins over the patient's vague description of where it hurts.
 - Ignore stray phrases the speech-to-text invents in silence, e.g. "Thank you for watching", "Thanks for watching", "Subscribe".
 - Remove names, dates of birth, addresses or other patient identifiers.
@@ -274,7 +287,7 @@ function skeleton(text){
   lines.forEach((l,i)=>{
     if(!l.trim()||/^\s/.test(l))return;
     const s=l.trim();
-    if(i===0){out.push(s.replace(/\s*___.*/,''));return}
+    if(i===0){out.push($('region').value==='sg'?s.replace(/\s*___.*/,'').replace(/^RECALL EXAMINATION$/,'CHECKUP'):s.replace(/\s*___.*/,''));return}
     if(s==='-'||s.startsWith('- ')){if(out[out.length-1]!=='- ')out.push('- ');return}
     if(/^Rx given today\s*=/.test(s)){if(!hasTx)out.push('Tx today:');return}
     const m=s.match(/^(.{1,80}?)(- |: |:$|-$)/);
@@ -296,7 +309,7 @@ function prompt(text,ids){
 
 ${templateRules()}
 
-${styleRules()}
+${styleRules(text)}
 
 ${guidance(ids,text)}
 
@@ -317,7 +330,7 @@ You already wrote the note below (the dentist may have edited it by hand). The d
 
 ${templateRules()}
 
-${styleRules()}
+${styleRules(all)}
 
 ${guidance(ids,all)}
 
@@ -336,7 +349,7 @@ ${text}
 // Step 1: work out which template(s) fit the dictation. Small prompt, so it fits the free tier.
 async function detect(text,write){
   const list=TEMPLATES.map(t=>`${t.id}: ${t.name}`).join('\n');
-  const p=`A dentist dictated the transcript below during one appointment. Which note template(s) fit? Usually one. Use more than one only if clearly different procedures were done in the same visit (e.g. a recall exam and then a filling). If unsure, choose "recall" for check-ups and "emergency" for pain or problem visits.
+  const p=`A dentist dictated the transcript below during one appointment. Which note template(s) fit? Usually one. Use more than one only if clearly different procedures were done in the same visit (e.g. a recall exam and then a filling). Default to "recall" (routine check-up). Only choose another template when the dictation clearly describes that appointment type (e.g. "emergency" for a pain or problem visit, a procedure being done).
 
 Templates:
 ${list}
@@ -355,6 +368,10 @@ Reply with only the template ids, comma separated, nothing else.`;
 // Appointment type picker (Auto = detect from what you say).
 const typeSel=$('type');
 typeSel.innerHTML='<option value="auto">Auto-detect</option>'+TEMPLATES.map(t=>`<option value="${t.id}">${t.name.replace(/&/g,'&amp;').replace(/</g,'&lt;')}</option>`).join('');
+// Singapore calls the routine visit a Checkup.
+function labelRecall(){const o=typeSel.querySelector('option[value="recall"]');if(o)o.textContent=$('region').value==='sg'?'Checkup (routine)':byId('recall').name;
+  const au=typeSel.querySelector('option[value="auto"]');if(au)au.textContent='Auto-detect ('+($('region').value==='sg'?'Checkup':'Recall')+' if unsure)'}
+labelRecall();$('region').addEventListener('change',labelRecall);
 let lastIds=null;
 
 // Remove headings that were left empty, and lone "-" lines.
@@ -410,14 +427,29 @@ const syncGo=()=>{go.textContent=out.value.trim()?'Update note':'Make notes';ref
 out.addEventListener('input',syncGo);
 $('clear').addEventListener('click',()=>{if(!raw.value){usedText='';lastIds=null;typeSel.value='auto';showChecks([],[])};syncGo()});
 
+// Auto-copy: iPhone only allows copying during a tap, so the copy is started at the tap (stop mic / Make notes)
+// and filled in when the note arrives.
+let copyJob=null;
+function armCopy(){
+  if(copyJob||!window.ClipboardItem||!navigator.clipboard?.write)return;
+  let ok,no;const p=new Promise((a,b)=>{ok=a;no=b});
+  copyJob={ok,no};
+  try{navigator.clipboard.write([new ClipboardItem({'text/plain':p.then(t=>new Blob([t],{type:'text/plain'}))})]).then(()=>{copied=true;st.textContent=st.textContent.replace('Check it, then Copy.','Copied. Check it, then paste.')}).catch(()=>{})}catch{}
+}
+function finishCopy(text){
+  const j=copyJob;copyJob=null;
+  if(j){if(text)j.ok(text);else j.no(new Error('no note'));return}
+  if(text)navigator.clipboard?.writeText?.(text).then(()=>{copied=true;st.textContent=st.textContent.replace('Check it, then Copy.','Copied. Check it, then paste.')}).catch(()=>{});
+}
 go.onclick=async()=>{
+  armCopy();
   const all=raw.value.trim();
   const note=out.value.trim();
   const merge=!!note&&!!usedText&&all.startsWith(usedText.trim());
   const text=merge?all.slice(usedText.trim().length).trim():all;
-  if(!text){st.textContent=note?'Nothing new to add. Tap the mic and dictate what you missed.':'Dictate or type something first.';return}
+  if(!text){finishCopy('');st.textContent=note?'Nothing new to add. Tap the mic and dictate what you missed.':'Dictate or type something first.';return}
   const apiKey=$('ankey').value.trim(), grKey=$('grkey').value.trim();
-  if(!apiKey&&!grKey){st.textContent='Add your free Groq key in Settings first.';openSet();return}
+  if(!apiKey&&!grKey){finishCopy('');st.textContent='Add your free Groq key in Settings first.';openSet();return}
   go.disabled=true;
   const write=p=>apiKey?claudeWrite(apiKey,p):groqWrite(grKey,p);
   try{
@@ -426,15 +458,17 @@ go.onclick=async()=>{
     else if(merge&&lastIds) ids=lastIds;
     else { st.textContent='Working out the appointment type…'; ids=await detect(all,write); }
     lastIds=ids;
-    st.textContent=merge?'Adding to your note…':'Writing notes ('+ids.map(i=>byId(i).name.split(' (')[0]).join(' + ')+')…';
+    st.textContent=merge?'Adding to your note…':'Writing notes ('+ids.map(tname).join(' + ')+')…';
     const p=merge?mergePrompt(note,text,ids,all):prompt(text,ids);
     const raw0=await write(p);
     const {note:result,reminders,checks}=splitChecks(raw0);
-    if(!result){st.textContent='No note came back. Try again.';return}
+    if(!result){finishCopy('');st.textContent='No note came back. Try again.';return}
     showChecks(reminders,checks);
     out.value=result;usedText=all;copied=false;$('copy').disabled=false;syncGo();grow(out);if(lastIds&&lastIds.length===1&&typeSel.value==='auto')typeSel.value=lastIds[0];
-    st.textContent=(merge?'Added to your note':'Done')+' ('+lastIds.map(i=>byId(i).name.split(' (')[0]).join(' + ')+'). Check it, then Copy.';
+    st.textContent=(merge?'Added to your note':'Done')+' ('+lastIds.map(tname).join(' + ')+'). Check it, then Copy.';
+    finishCopy(result);
   }catch(e){
+    finishCopy('');
     const s=e?.status;
     st.textContent=s===401?'Key not accepted. Check it in Settings.':s===429?'Busy, wait a minute and try again.':(e?.message||'Something went wrong.');
   }finally{go.disabled=false}
@@ -578,7 +612,7 @@ refresh();
 
 // ---------- Updates ----------
 // The home-screen app can keep an old copy. On open, check version.json (never cached) and reload once if newer.
-const APP_VERSION='29';
+const APP_VERSION='30';
 if($('ver'))$('ver').textContent='Version '+APP_VERSION;
 fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{
   if(v&&v.version&&v.version!==APP_VERSION&&sessionStorage.getItem('reloadedFor')!==v.version){
