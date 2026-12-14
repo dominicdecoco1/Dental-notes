@@ -616,7 +616,6 @@ function refresh(){
   $('notecard').hidden=!hasNote; $('actions').hidden=!hasNote;
   $('said').hidden=!(hasRaw||typing);
   go.hidden=hasNote&&!(raw.value.trim().length>usedText.trim().length);
-  $('fine').textContent='No patient identifying information. Nothing about patients is saved on this phone.';
   if(!on)$('micl').textContent=hasNote?'Tap to add anything you missed':'Tap to start. Your note builds when you stop.';
 }
 raw.addEventListener('input',refresh);
@@ -628,7 +627,7 @@ refresh();
 
 // ---------- Updates ----------
 // The home-screen app can keep an old copy. On open, check version.json (never cached) and reload once if newer.
-const APP_VERSION='38';
+const APP_VERSION='39';
 if($('ver'))$('ver').textContent='Version '+APP_VERSION;
 fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{
   if(v&&v.version&&v.version!==APP_VERSION&&sessionStorage.getItem('reloadedFor')!==v.version){
