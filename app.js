@@ -57,7 +57,7 @@ $('copy').onclick=async()=>{
 };
 
 let on=false, wake=null, pending=0;
-function ui(state){on=state;setTimeout(showLive,0);mic.classList.toggle('on',on);mic.setAttribute('aria-label',on?'Stop listening':'Start listening');$('micl').textContent=on?'Listening… tap to stop and build the note':(out.value.trim()?'Tap to add anything you missed':'Tap to start. Your note builds when you stop.')}
+function ui(state){on=state;setHome();setTimeout(showLive,0);mic.classList.toggle('on',on);mic.setAttribute('aria-label',on?'Stop listening':'Start listening');$('micl').textContent=on?'Listening… tap to stop and build the note':(out.value.trim()?'Tap to add anything you missed':'Tap to start. Your note builds when you stop.')}
 function addText(t){t=t.trim();if(!t)return;raw.value+=(raw.value&&!/\s$/.test(raw.value)?' ':'')+t+' ';grow(raw);refresh()}
 // Keep the screen on the whole time the app is open (Brandon's request). The phone drops the lock
 // when the app goes to the background, so it is asked for again on return and on any tap.
@@ -600,7 +600,18 @@ $('refclose').onclick=()=>{$('refsheet').hidden=true};
 $('refq').addEventListener('input',showRef);
 $('region').addEventListener('change',()=>{if(!$('refsheet').hidden)showRef()});
 $('typeit').onclick=()=>{closeMenu();typing=true;refresh();$('said').open=true;raw.focus()};
+// Home layout: mic in the middle of the screen until you start. On the first tap it pulses, then glides up.
+let homeT=null;
+function setHome(){
+  const b=document.body, idle=!on&&!out.value.trim()&&!raw.value.trim()&&!typing;
+  if(idle){clearTimeout(homeT);homeT=null;b.classList.add('home');return}
+  if(b.classList.contains('home')&&!homeT){
+    mic.classList.remove('launch');void mic.offsetWidth;mic.classList.add('launch');
+    homeT=setTimeout(()=>{b.classList.remove('home');homeT=null;setTimeout(()=>mic.classList.remove('launch'),400)},450);
+  }
+}
 function refresh(){
+  setHome();
   const hasNote=!!out.value.trim(), hasRaw=!!raw.value.trim();
   $('notecard').hidden=!hasNote; $('actions').hidden=!hasNote;
   $('said').hidden=!(hasRaw||typing);
@@ -617,7 +628,7 @@ refresh();
 
 // ---------- Updates ----------
 // The home-screen app can keep an old copy. On open, check version.json (never cached) and reload once if newer.
-const APP_VERSION='37';
+const APP_VERSION='38';
 if($('ver'))$('ver').textContent='Version '+APP_VERSION;
 fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{
   if(v&&v.version&&v.version!==APP_VERSION&&sessionStorage.getItem('reloadedFor')!==v.version){

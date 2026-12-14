@@ -71,3 +71,11 @@ main{padding-bottom:96px}
 .brand .dot{width:8px;height:8px;border-radius:50%;background:#f07a65;box-shadow:0 0 10px #f07a65;flex:none}
 .brand .w1{color:var(--ink)}
 .brand .w2{font-weight:600;margin-left:-4px;background:linear-gradient(90deg,#f07a65,#7cbcd9);-webkit-background-clip:text;background-clip:text;color:transparent}
+
+/* Mic centred on the home screen, glides up once you start */
+.mic{transition:margin-top .9s cubic-bezier(.65,0,.25,1)}
+body.home .mic{margin-top:max(0px,calc(50vh - 165px))}
+@supports(height:1dvh){body.home .mic{margin-top:max(0px,calc(50dvh - 165px))}}
+#mic.launch{animation:launch .45s ease-out}
+@keyframes launch{0%{transform:scale(1)}40%{transform:scale(1.12);box-shadow:0 0 0 18px rgba(240,122,101,.25)}100%{transform:scale(1)}}
+@media(prefers-reduced-motion:reduce){.mic{transition:none}#mic.launch{animation:none}}
