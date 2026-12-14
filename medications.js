@@ -92,3 +92,102 @@ export const MEDS_SG = [
   ["HIV antiretrovirals","Biktarvy, Triumeq","HIV","Many interactions (e.g. with clarithromycin, azoles, midazolam): check before prescribing."]
  ]}
 ];
+
+// Commonly encountered medications in the UK (UK mode only).
+// Brands are common UK examples; many patients get generics, so check the patient's own list.
+// Dental points paraphrase SDCEP (anticoagulants/antiplatelets 2022, MRONJ, Drug Prescribing),
+// the BNF and standard dental pharmacology. Clinical judgement first.
+export const MEDS_UK = [
+ {group:"Blood thinners", items:[
+  ["Warfarin","Marevan (mostly generic)","AF, DVT/PE, mechanical valves","Check INR within 24 h (72 h if stable) before XLA; treat in practice if INR <4 with local haemostasis (SDCEP). Avoid NSAIDs. Metronidazole, fluconazole, miconazole (incl. Daktarin oral gel: contraindicated) and erythromycin/clarithromycin raise INR: avoid or liaise."],
+  ["Apixaban","Eliquis","AF, DVT/PE","Twice daily. Low-risk procedures: treat without interruption. Higher-risk: miss the morning dose, treat early in the day, restart 4 h after haemostasis (SDCEP)."],
+  ["Rivaroxaban","Xarelto","AF, DVT/PE","Once daily. Higher-risk procedures: delay the morning dose until 4 h after haemostasis, treat early in the day (SDCEP)."],
+  ["Dabigatran","Pradaxa","AF, DVT/PE","Twice daily; renally cleared so lasts longer in kidney disease. Higher-risk: miss the morning dose (SDCEP)."],
+  ["Edoxaban","Lixiana","AF, DVT/PE","Once daily. Higher-risk: delay the morning dose until 4 h after haemostasis (SDCEP)."],
+  ["Aspirin (low dose)","Generic 75mg, Nu-Seals","Heart attack/stroke prevention","Do not stop. Treat with local haemostatic measures. Avoid adding NSAIDs."],
+  ["Clopidogrel","Plavix (mostly generic)","Stents, stroke, peripheral arterial disease","Do not stop. Dual antiplatelets (with aspirin) = more bleeding: limit the extent of treatment per visit, local measures, consider referral if extensive."],
+  ["Ticagrelor / prasugrel","Brilique / Efient","After heart attack or stents (with aspirin)","As clopidogrel: never stop without the cardiologist. Higher bleeding risk; stage treatment, local measures."]
+ ]},
+ {group:"Blood pressure and heart", items:[
+  ["Amlodipine","Istin (mostly generic)","High BP, angina","Gingival overgrowth (calcium channel blocker). Postural hypotension: sit up slowly."],
+  ["Nifedipine","Adalat LA, Coracten","High BP, angina, Raynaud's","Gingival overgrowth (most common CCB cause). OHI, perio care."],
+  ["Ramipril / lisinopril / perindopril","Tritace, Zestril, Coversyl","High BP, heart failure, kidney protection","Dry cough, rarely angioedema (lips/tongue swelling). NSAIDs reduce effect and can harm kidneys: prefer paracetamol, short NSAID courses only."],
+  ["Losartan / candesartan","Cozaar, Amias","High BP, heart failure","NSAIDs reduce effect and can harm kidneys (esp. with diuretics): prefer paracetamol."],
+  ["Bisoprolol / atenolol","Cardicor, Tenormin","High BP, angina, AF, heart failure","Adrenaline in LA: standard dental doses fine; aspirate, avoid large volumes. Postural hypotension."],
+  ["Bendroflumethiazide / indapamide","Generic, Natrilix","High BP","Dry mouth. NSAIDs reduce effect."],
+  ["Furosemide","Generic (Lasix)","Heart failure, fluid retention","Dry mouth. Heart failure: keep appointments short, treat sitting up. Avoid NSAIDs."],
+  ["Digoxin","Lanoxin","AF, heart failure","Toxicity risk with clarithromycin/erythromycin: avoid. Nausea/arrhythmia possible; fit for short appointments."],
+  ["GTN spray","Glyceryl trinitrate (GTN)","Angina","Ask them to bring it. Angina attack: GTN 2 puffs sublingual, emergency drug kit."],
+  ["Amiodarone","Generic","Arrhythmias","Avoid with clarithromycin/erythromycin and azoles (QT prolongation). Can cause taste disturbance."]
+ ]},
+ {group:"Cholesterol", items:[
+  ["Atorvastatin / simvastatin","Lipitor, Zocor (mostly generic)","Cholesterol, heart/stroke prevention","Clarithromycin/erythromycin raise statin levels (muscle damage): avoid, or prescribe an alternative antibiotic. Fluconazole/itraconazole similar with simvastatin."],
+  ["Ezetimibe","Ezetrol","Cholesterol","No significant dental issues."]
+ ]},
+ {group:"Diabetes", items:[
+  ["Metformin","Glucophage","Type 2 diabetes","Taste disturbance. Hypo risk low alone. Ask about control (HbA1c): poor control = more perio disease and slower healing."],
+  ["Gliclazide","Diamicron","Type 2 diabetes","Hypoglycaemia risk: make sure they have eaten; morning appointments; glucose in the emergency kit. Fluconazole/miconazole raise levels."],
+  ["SGLT2 inhibitors (dapagliflozin, empagliflozin)","Forxiga, Jardiance","Type 2 diabetes, heart failure, kidney disease","Dehydration and rare ketoacidosis if fasting: avoid long fasts (e.g. sedation/GA) without advice. Thrush risk."],
+  ["DPP-4 inhibitors (sitagliptin, linagliptin)","Januvia, Trajenta","Type 2 diabetes","Low hypo risk alone. No major dental issues."],
+  ["GLP-1 injections (semaglutide, liraglutide, tirzepatide)","Ozempic, Wegovy, Mounjaro","Type 2 diabetes, weight loss","Nausea, reflux, delayed stomach emptying: aspiration risk under sedation/GA (tell the sedationist). Dry mouth."],
+  ["Insulin","NovoRapid, Lantus, Humulin, Tresiba","Type 1 and 2 diabetes","Hypoglycaemia risk: check they have eaten and taken usual dose; morning appointments; glucose/Glucogel in the kit. Poor control = slower healing, infection."]
+ ]},
+ {group:"Bone (MRONJ risk)", items:[
+  ["Alendronic acid / risedronate","Fosamax, Actonel (mostly generic)","Osteoporosis","Oral bisphosphonate: low MRONJ risk if <5 years and no steroids; higher if >=5 years or with steroids (SDCEP). Do not stop. Prevention first; atraumatic XLA, review healing."],
+  ["Ibandronic acid","Bonviva","Osteoporosis","Oral monthly or IV 3-monthly. Same MRONJ approach as other bisphosphonates."],
+  ["Zoledronic acid","Aclasta (yearly, osteoporosis), Zometa (cancer)","Osteoporosis; bone metastases/myeloma","Yearly osteoporosis dose: low-moderate risk. Monthly cancer dose: HIGH MRONJ risk: avoid XLA where possible, consider specialist referral (SDCEP)."],
+  ["Denosumab","Prolia (osteoporosis), Xgeva (cancer)","Osteoporosis; bone metastases","Prolia 6-monthly: MRONJ risk; effect wears off quickly, do not delay doses (rebound fractures), plan XLA with the prescriber. Xgeva monthly = HIGH risk."],
+  ["Romosozumab","Evenity","Severe osteoporosis","MRONJ reported: manage as antiresorptive."]
+ ]},
+ {group:"Steroids and immune system", items:[
+  ["Prednisolone","Generic","Asthma, COPD, arthritis, IBD, many others","Long-term: MRONJ risk higher with bisphosphonates; adrenal crisis risk with surgery/infection (steroid emergency card); poor healing, oral thrush."],
+  ["Methotrexate","Generic (weekly)","Rheumatoid arthritis, psoriasis","Mouth ulcers (sign of toxicity: check FBC with GP). Infection risk. Avoid NSAIDs and never prescribe trimethoprim/co-trimoxazole."],
+  ["Hydroxychloroquine","Quenil (generic)","Lupus, rheumatoid arthritis","Rare oral pigmentation. Avoid with QT-prolonging antibiotics (azithro/clarithromycin) where possible."],
+  ["Azathioprine / mycophenolate","Imuran, CellCept","Transplant, autoimmune disease, IBD","Immunosuppressed: infection, slow healing, oral ulcers/thrush."],
+  ["Tacrolimus / ciclosporin","Prograf, Neoral","Organ transplant","Ciclosporin: gingival overgrowth. Clarithromycin/erythromycin, fluconazole and miconazole raise levels (toxicity): avoid. Infection risk."],
+  ["Biologics (adalimumab, etanercept, infliximab)","Humira, Enbrel, Remicade","RA, psoriasis, IBD","Increased infection risk. Treat infections promptly; liaise if surgery planned."]
+ ]},
+ {group:"Stomach", items:[
+  ["Omeprazole / lansoprazole","Losec, Zoton (mostly generic)","Reflux, ulcers, stomach protection with NSAIDs","Ask about reflux: erosion (palatal surfaces). Long-term use may mean they're on NSAIDs or antiplatelets."],
+  ["Mesalazine","Asacol, Octasa, Pentasa","Ulcerative colitis","Crohn's/UC: oral ulcers, cobblestoning. Avoid NSAIDs (flares)."]
+ ]},
+ {group:"Lungs and allergy", items:[
+  ["Salbutamol inhaler","Ventolin","Asthma, COPD","Bring inhaler. Dry mouth, caries risk. Asthma: caution with NSAIDs (bronchospasm in some)."],
+  ["Steroid inhalers (beclometasone, fluticasone, budesonide)","Clenil, Fostair, Seretide, Symbicort","Asthma, COPD","Oral thrush: rinse after use. Dry mouth."],
+  ["Montelukast","Singulair","Asthma, allergic rhinitis","No major dental issues."],
+  ["Antihistamines (cetirizine, loratadine, fexofenadine)","Zirtek, Clarityn, Telfast","Hay fever, urticaria","Dry mouth."],
+  ["Adrenaline auto-injector","EpiPen, Jext, Emerade","Anaphylaxis","Severe allergy: record the trigger. Have the emergency kit ready."]
+ ]},
+ {group:"Mental health and nerves", items:[
+  ["Sertraline / citalopram / fluoxetine","Lustral, Cipramil, Prozac (mostly generic)","Depression, anxiety","Dry mouth, bruxism. SSRIs + NSAIDs/aspirin = more bleeding. Citalopram: avoid clarithro/erythromycin (QT)."],
+  ["Mirtazapine","Generic (Zispin)","Depression, sleep","Dry mouth, sugar cravings: caries risk."],
+  ["Amitriptyline","Generic","Depression, nerve pain, migraine","Dry mouth. Adrenaline in LA fine at normal dental doses."],
+  ["Diazepam / zopiclone","Generic","Anxiety, sleep","Sedation additive with other sedatives; consider when planning sedation."],
+  ["Quetiapine / olanzapine","Seroquel, Zyprexa","Schizophrenia, bipolar","Dry mouth, weight gain, postural hypotension."],
+  ["Lithium","Priadel, Camcolit","Bipolar disorder","NSAIDs and metronidazole raise lithium levels (toxicity): avoid NSAIDs, use paracetamol. Dry mouth, metallic taste."],
+  ["Donepezil","Aricept","Dementia","Consent/capacity. Dry mouth or excess saliva. Simple, short treatment plans."],
+  ["Levodopa (co-careldopa)","Sinemet, Madopar","Parkinson's disease","Tremor, dry mouth. Short morning appointments when meds working."],
+  ["Gabapentin / pregabalin","Neurontin, Lyrica","Nerve pain, epilepsy, anxiety","Dry mouth, drowsiness."],
+  ["Tramadol / codeine / morphine","Zydol, generic, Zomorph","Moderate to severe pain","Dry mouth, constipation. Avoid prescribing extra opioids; tramadol + SSRIs: serotonin syndrome risk."]
+ ]},
+ {group:"Epilepsy", items:[
+  ["Sodium valproate","Epilim","Epilepsy, bipolar","Can affect platelets: more bleeding. Aspirin raises levels."],
+  ["Phenytoin","Epanutin","Epilepsy","Gingival overgrowth. Fluconazole/miconazole and metronidazole raise levels."],
+  ["Carbamazepine","Tegretol","Epilepsy, trigeminal neuralgia","Clarithromycin/erythromycin and fluconazole raise levels (toxicity). Rarely low blood counts: bleeding/infection."],
+  ["Levetiracetam / lamotrigine","Keppra, Lamictal","Epilepsy","Few dental interactions. Ask about seizure control and triggers."]
+ ]},
+ {group:"Thyroid, gout, prostate", items:[
+  ["Levothyroxine","Generic","Underactive thyroid","Usually no issues if well controlled."],
+  ["Carbimazole","Generic","Overactive thyroid","Rare agranulocytosis: sore throat/mouth ulcers + fever = urgent blood test."],
+  ["Allopurinol","Generic (Zyloric)","Gout","Rare severe skin/oral reactions. No major dental issues."],
+  ["Colchicine","Generic","Gout","Clarithromycin/erythromycin raise levels (toxic): avoid."],
+  ["Tamsulosin / finasteride","Generic","Enlarged prostate","Tamsulosin: postural hypotension, sit up slowly."]
+ ]},
+ {group:"Cancer and others", items:[
+  ["Tamoxifen / letrozole / anastrozole","Generic (Femara, Arimidex)","Breast cancer","Often paired with bone drugs (check for bisphosphonates/denosumab)."],
+  ["Oral chemotherapy and targeted therapy (e.g. capecitabine, sunitinib)","Xeloda, Sutent","Cancer","Mucositis, infection, bleeding. Some targeted drugs (anti-angiogenics) carry MRONJ risk. Liaise with oncology before invasive treatment."],
+  ["HRT / contraceptive pill","Many brands","Menopause, contraception","No reduced effect with most antibiotics (only enzyme inducers like rifampicin). Gingival changes."],
+  ["Isotretinoin","Roaccutane","Severe acne","Dry lips and mouth; delay elective surgery/aesthetic work during treatment."],
+  ["Methadone / buprenorphine","Generic (Physeptone), Subutex, Espranor","Opioid substitution","Sugar-containing methadone: caries risk. Dry mouth. Avoid prescribing opioids; anxious patients, short appointments."]
+ ]}
+];
