@@ -59,8 +59,13 @@ $('copy').onclick=async()=>{
 let on=false, wake=null, pending=0;
 function ui(state){on=state;setTimeout(showLive,0);mic.classList.toggle('on',on);mic.setAttribute('aria-label',on?'Stop listening':'Start listening');$('micl').textContent=on?'Listening… tap to stop and build the note':(out.value.trim()?'Tap to add anything you missed':'Tap to start. Your note builds when you stop.')}
 function addText(t){t=t.trim();if(!t)return;raw.value+=(raw.value&&!/\s$/.test(raw.value)?' ':'')+t+' ';grow(raw);refresh()}
-async function keepAwake(){try{wake=await navigator.wakeLock?.request('screen')}catch{}}
-function letSleep(){try{wake&&wake.release()}catch{};wake=null}
+// Keep the screen on the whole time the app is open (Brandon's request). The phone drops the lock
+// when the app goes to the background, so it is asked for again on return and on any tap.
+async function keepAwake(){if(wake&&!wake.released)return;try{wake=await navigator.wakeLock?.request('screen');wake?.addEventListener?.('release',()=>{wake=null})}catch{}}
+function letSleep(){}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')keepAwake()});
+['pointerdown','touchend','click'].forEach(ev=>document.addEventListener(ev,()=>keepAwake(),{passive:true}));
+keepAwake();
 mic.onclick=()=>{
   if(on){ armCopy(); $('dgkey').value.trim()?dgStop():grStop(); afterStop(); return }
   if($('dgkey').value.trim()) dgStart();
@@ -612,7 +617,7 @@ refresh();
 
 // ---------- Updates ----------
 // The home-screen app can keep an old copy. On open, check version.json (never cached) and reload once if newer.
-const APP_VERSION='34';
+const APP_VERSION='35';
 if($('ver'))$('ver').textContent='Version '+APP_VERSION;
 fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{
   if(v&&v.version&&v.version!==APP_VERSION&&sessionStorage.getItem('reloadedFor')!==v.version){
