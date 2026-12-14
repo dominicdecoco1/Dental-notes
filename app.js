@@ -65,7 +65,13 @@ function addText(t){t=t.trim();if(!t)return;raw.value+=(raw.value&&!/\s$/.test(r
 // when the app goes to the background, so it is asked for again on return and on any tap.
 async function keepAwake(){if(wake&&!wake.released)return;try{wake=await navigator.wakeLock?.request('screen');wake?.addEventListener?.('release',()=>{wake=null})}catch{}}
 function letSleep(){}
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')keepAwake()});
+// iPhone stops the mic when the phone locks or the app is left. Stop cleanly, keep what was heard,
+// and build the note when the dentist comes back.
+let lockStop=false, lockNote=false;
+function stopForLock(){if(!on)return;lockStop=true;$('dgkey').value.trim()?dgStop():grStop();if(document.visibilityState==='visible')resumeAfterLock()}
+function resumeAfterLock(){if(!lockStop)return;lockStop=false;lockNote=true;st.textContent='Recording stopped when the phone locked. Building the note from what it heard…';afterStop()}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){keepAwake();resumeAfterLock()}else stopForLock()});
+window.addEventListener('pagehide',stopForLock);
 ['pointerdown','touchend','click'].forEach(ev=>document.addEventListener(ev,()=>keepAwake(),{passive:true}));
 keepAwake();
 mic.onclick=()=>{
@@ -135,6 +141,7 @@ function cut(){ if(rec&&rec.state==='recording'){rec.stop();rec=newRecorder()} }
 async function grStart(){
   try{recStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,channelCount:1}})}
   catch{st.textContent='Microphone not allowed. Check Settings > Safari > Microphone.';return}
+  recStream.getAudioTracks().forEach(t=>t.addEventListener('ended',()=>{if(on)stopForLock()}));
   seq=0;nextSeq=0;done.clear();
   rec=newRecorder();
   // Simple voice detection: cut a phrase after ~0.7 s of quiet, or at 15 s.
@@ -503,7 +510,7 @@ go.onclick=async()=>{
     if(!result){finishCopy('');st.textContent='No note came back. Try again.';return}
     showChecks(reminders,checks);
     out.value=result;lastGen=result;usedText=all;copied=false;$('copy').disabled=false;syncGo();grow(out);if(lastIds&&lastIds.length===1&&typeSel.value==='auto')typeSel.value=lastIds[0];
-    st.textContent=(merge?'Added to your note':'Done')+' ('+lastIds.map(tname).join(' + ')+'). Check it, then Copy.';
+    st.textContent=(lockNote?'Recording stopped when the phone locked; note built from what it heard. ':'')+(merge?'Added to your note':'Done')+' ('+lastIds.map(tname).join(' + ')+'). Check it, then Copy.';lockNote=false;
     finishCopy(result);
   }catch(e){
     finishCopy('');
@@ -679,7 +686,7 @@ refresh();
 
 // ---------- Updates ----------
 // The home-screen app can keep an old copy. On open, check version.json (never cached) and reload once if newer.
-const APP_VERSION='49';
+const APP_VERSION='50';
 if($('ver'))$('ver').textContent='Version '+APP_VERSION;styleCount();$('stylex')&&($('stylex').onclick=()=>{if(confirm('Forget the wording the app has learned from your edits?')){localStorage.removeItem(STYLE_KEY);idbPut(STYLE_KEY,'[]');styleCount()}});
 fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{
   if(v&&v.version&&v.version!==APP_VERSION&&sessionStorage.getItem('reloadedFor')!==v.version){
