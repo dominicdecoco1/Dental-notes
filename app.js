@@ -41,7 +41,7 @@ function resetClear(){clearTimeout(armed);armed=null;clr.classList.remove('warn'
 clr.onclick=()=>{
   if(on){st.textContent='Stop the mic first.';return}
   if(out.value.trim()&&!copied&&!armed){clr.classList.add('warn');clr.textContent='Note not copied yet. Tap again to clear';armed=setTimeout(resetClear,4000);return}
-  resetClear();finishCopy('');
+  resetClear();finishCopy('');learnEdits();lastGen='';hideRef();
   raw.value='';out.value='';live.textContent='';copied=false;$('copy').disabled=true;grow(raw);grow(out);$('said').open=false;typing=false;refresh();ui(false);
   st.textContent='Cleared. Ready for the next patient.';window.scrollTo({top:0,behavior:'smooth'});
 };
@@ -53,6 +53,7 @@ $('paste').onclick=async()=>{
   catch{raw.focus();st.textContent='Press and hold in the box, then Paste.'}
 };
 $('copy').onclick=async()=>{
+  learnEdits();
   try{await navigator.clipboard.writeText(out.value);copied=true;st.textContent='Copied. Paste into your notes, then tap Next patient.'}
   catch{out.focus();out.select();st.textContent='Text selected: press and hold, then Copy.'}
 };
@@ -315,7 +316,7 @@ function prompt(text,ids){
 
 ${templateRules()}
 
-${styleRules(text)}
+${styleRules(text)}${styleBlock()}
 
 ${guidance(ids,text)}
 
@@ -336,7 +337,7 @@ You already wrote the note below (the dentist may have edited it by hand). The d
 
 ${templateRules()}
 
-${styleRules(all)}
+${styleRules(all)}${styleBlock()}
 
 ${guidance(ids,all)}
 
@@ -352,6 +353,29 @@ Extra dictation:
 ${text}
 """`;
 }
+
+// ---------- Personal phrase learning (always on) ----------
+// When the dentist edits a note before copying, remember which lines were reworded (short snippets only,
+// kept on this phone) and show the note writer the latest ones so future notes match their wording.
+let lastGen='';
+const STYLE_KEY='ed_style';
+function getStyle(){try{return JSON.parse(localStorage.getItem(STYLE_KEY)||'[]')}catch{return[]}}
+function wordsOf(s){return s.toLowerCase().split(/[^a-z0-9/#]+/).filter(Boolean)}
+function sim(a,b){const A=new Set(wordsOf(a)),B=new Set(wordsOf(b));if(!A.size||!B.size)return 0;let n=0;for(const w of A)if(B.has(w))n++;return n/Math.max(A.size,B.size)}
+function learnEdits(){
+  const gen=lastGen, now=out.value;if(!gen||!now||gen.trim()===now.trim())return;
+  const g=gen.split('\n').map(s=>s.trim()).filter(Boolean), e=now.split('\n').map(s=>s.trim()).filter(Boolean);
+  const gone=g.filter(l=>!e.includes(l)), added=e.filter(l=>!g.includes(l));
+  const pairs=[];
+  for(const n of added){let best=null,bs=0;for(const o of gone){const s=sim(o,n);if(s>bs){bs=s;best=o}}
+    if(best&&bs>=0.3&&best.length<=180&&n.length<=180)pairs.push({from:best,to:n})}
+  if(!pairs.length)return;
+  let st=getStyle().filter(p=>!pairs.some(q=>q.from===p.from));st=[...st,...pairs].slice(-40);
+  localStorage.setItem(STYLE_KEY,JSON.stringify(st));idbPut(STYLE_KEY,JSON.stringify(st));lastGen=now;styleCount();
+}
+function styleBlock(){const s=getStyle().slice(-15);if(!s.length)return '';
+  return '\n\nThe dentist\'s own wording, learned from their past edits. Match this style and phrasing when the same kind of line comes up (do NOT copy any findings from these examples):\n'+s.map(p=>`- instead of "${p.from}" they write "${p.to}"`).join('\n');}
+function styleCount(){const el=$('stylen');if(el){const n=getStyle().length;el.textContent=n?`Learning your wording: ${n} edit${n>1?'s':''} remembered.`:'Learning your wording: edit a note before copying and future notes will match.'}}
 // Step 1: work out which template(s) fit the dictation. Small prompt, so it fits the free tier.
 async function detect(text,write){
   const list=TEMPLATES.map(t=>`${t.id}: ${t.name}`).join('\n');
@@ -470,7 +494,7 @@ go.onclick=async()=>{
     const {note:result,reminders,checks}=splitChecks(raw0);
     if(!result){finishCopy('');st.textContent='No note came back. Try again.';return}
     showChecks(reminders,checks);
-    out.value=result;usedText=all;copied=false;$('copy').disabled=false;syncGo();grow(out);if(lastIds&&lastIds.length===1&&typeSel.value==='auto')typeSel.value=lastIds[0];
+    out.value=result;lastGen=result;usedText=all;copied=false;$('copy').disabled=false;syncGo();grow(out);if(lastIds&&lastIds.length===1&&typeSel.value==='auto')typeSel.value=lastIds[0];
     st.textContent=(merge?'Added to your note':'Done')+' ('+lastIds.map(tname).join(' + ')+'). Check it, then Copy.';
     finishCopy(result);
   }catch(e){
@@ -647,8 +671,8 @@ refresh();
 
 // ---------- Updates ----------
 // The home-screen app can keep an old copy. On open, check version.json (never cached) and reload once if newer.
-const APP_VERSION='47';
-if($('ver'))$('ver').textContent='Version '+APP_VERSION;
+const APP_VERSION='48';
+if($('ver'))$('ver').textContent='Version '+APP_VERSION;styleCount();$('stylex')&&($('stylex').onclick=()=>{if(confirm('Forget the wording the app has learned from your edits?')){localStorage.removeItem(STYLE_KEY);idbPut(STYLE_KEY,'[]');styleCount()}});
 fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{
   if(v&&v.version&&v.version!==APP_VERSION&&sessionStorage.getItem('reloadedFor')!==v.version){
     sessionStorage.setItem('reloadedFor',v.version);location.replace(location.pathname+'?v='+v.version);
@@ -780,6 +804,28 @@ function setTheme(t){document.documentElement.dataset.theme=t;localStorage.setIt
 document.querySelectorAll('#themes button').forEach(b=>b.onclick=()=>setTheme(b.dataset.t));
 setTheme(localStorage.getItem('ed_theme')||'glass');
 idbAll().then(o=>{if(o.ed_theme&&!localStorage.getItem('ed_theme'))setTheme(o.ed_theme)});
+
+
+// ---------- Referral letter (from the current note) ----------
+function hideRef(){const c=$('refcard');if(c){c.hidden=true;$('refout').value='';$('refwho').value=''}}
+$('refb').onclick=()=>{const c=$('refcard');c.hidden=!c.hidden;if(!c.hidden){c.scrollIntoView({behavior:'smooth',block:'start'});$('refwho').focus()}};
+$('refx').onclick=()=>{$('refcard').hidden=true};
+$('refgo').onclick=async()=>{
+  const note=out.value.trim();if(!note){$('refst').textContent='Make a note first.';return}
+  if(!$('ankey').value.trim()&&!$('grkey').value.trim()){$('refst').textContent='Add your free Groq key in Settings first.';openSet();return}
+  const sg=$('region').value==='sg', who=$('refwho').value.trim();
+  const system=`You write dental referral letters for a dentist practising in ${sg?'Singapore':'the UK'}. Use ONLY facts in the note and the dentist's referral details; never invent findings, history, medications, radiograph results or urgency. Where something a referral normally needs is missing, leave a blank like ___ . Never include real patient identifiers: use the placeholders [Patient name], [${sg?'NRIC':'DOB'}], [Address/contact] and [Dentist name] exactly. Teeth as ${sg?'FDI numbers (46)':'UK notation (LR6)'}. ${sg?'Singapore spelling and conventions; address to the specialist or clinic named, e.g. NDCS, polyclinic or private specialist.':'UK spelling and conventions; address "Dear Colleague" unless a name is given.'} Plain text, no markdown. Layout: To / Re: [Patient name], [${sg?'NRIC':'DOB'}] / Reason for referral (one line, with urgency only if stated) / Presenting complaint and history / Relevant medical history and medications (only what the note says; "Not recorded" if absent) / Clinical findings / Radiographs and special investigations / Treatment so far / What I am asking for / Patient aware and consents to referral (only if the note says so, else ___) / Kind regards, [Dentist name]. Keep it to one page, concise and professional. Then, after a line "CHECK:", list up to 3 things the dentist should add before sending (e.g. radiographs to attach, medical history details).`;
+  const user=`Referral details from the dentist: ${who||'(none given: work out the referral from the note)'}\n\nToday's note:\n"""\n${note}\n"""`;
+  $('refgo').disabled=true;$('refst').textContent='Writing the letter…';
+  try{const t=await askModel(system,[{role:'user',content:user}]);
+    const [letter,chk]=t.split(/\n\s*CHECK:\s*/i);
+    $('refout').value=(letter||'').trim();grow($('refout'));$('refcopy').disabled=!$('refout').value;
+    $('refst').textContent=chk?'Before sending: '+chk.trim().replace(/^-\s*/gm,'').replace(/\n+/g,'; '):'Check it, then Copy.';
+  }catch(e){$('refst').textContent=e.message||'Something went wrong.'}
+  finally{$('refgo').disabled=false}
+};
+$('refout').addEventListener('input',()=>grow($('refout')));
+$('refcopy').onclick=async()=>{try{await navigator.clipboard.writeText($('refout').value);$('refst').textContent='Letter copied. Add the patient details in your notes software, not here.'}catch{$('refout').focus();$('refout').select()}};
 
 // ---------- Medications (region list) ----------
 function showMeds(){

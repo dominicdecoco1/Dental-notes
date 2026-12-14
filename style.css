@@ -19,6 +19,8 @@ h1{font:700 24px/1.1 "Inter Tight",Inter,sans-serif;margin:0}
 #sheet input,#sheet textarea,#sheet select{width:100%;font:16px Inter,sans-serif;color:var(--ink);background:transparent;min-height:44px;border:1px solid var(--line);border-radius:10px;padding:10px}
 textarea,input{width:100%;font:16px/1.5 Inter,system-ui,sans-serif;color:var(--ink);background:transparent;border:0;padding:0;resize:none;outline:none}
 #out{min-height:160px;font-size:16px}
+#refout{min-height:120px;font-size:15px;margin-top:10px}
+#refcard .small{margin:6px 0}
 #type{max-width:60%;font:500 14px Inter,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;min-height:36px;padding:0 8px}
 .mic{display:flex;flex-direction:column;align-items:center;gap:10px;padding:18px 0 20px}
 #mic{width:128px;height:128px;border-radius:50%;border:0;background:var(--mic);color:#fff;cursor:pointer;display:grid;place-items:center;box-shadow:0 8px 28px rgba(240,122,101,.35)}
