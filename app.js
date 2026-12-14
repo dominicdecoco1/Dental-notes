@@ -607,7 +607,15 @@ function setHome(){
   if(idle){clearTimeout(homeT);homeT=null;b.classList.add('home');return}
   if(b.classList.contains('home')&&!homeT){
     mic.classList.remove('launch');void mic.offsetWidth;mic.classList.add('launch');
-    homeT=setTimeout(()=>{b.classList.remove('home');homeT=null;setTimeout(()=>mic.classList.remove('launch'),400)},450);
+    homeT=setTimeout(()=>{
+      // FLIP: jump to the final layout, then slide there with a GPU transform (smooth on iPhone).
+      const box=document.querySelector('.mic'), y0=box.getBoundingClientRect().top;
+      b.classList.remove('home');
+      const dy=y0-box.getBoundingClientRect().top;
+      box.style.transition='none';box.style.transform=`translate3d(0,${dy}px,0)`;
+      requestAnimationFrame(()=>requestAnimationFrame(()=>{box.style.transition='transform .85s cubic-bezier(.22,1,.36,1)';box.style.transform='translate3d(0,0,0)'}));
+      setTimeout(()=>{box.style.transition='';box.style.transform='';homeT=null;mic.classList.remove('launch')},950);
+    },420);
   }
 }
 function refresh(){
@@ -627,7 +635,7 @@ refresh();
 
 // ---------- Updates ----------
 // The home-screen app can keep an old copy. On open, check version.json (never cached) and reload once if newer.
-const APP_VERSION='41';
+const APP_VERSION='42';
 if($('ver'))$('ver').textContent='Version '+APP_VERSION;
 fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{
   if(v&&v.version&&v.version!==APP_VERSION&&sessionStorage.getItem('reloadedFor')!==v.version){

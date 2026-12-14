@@ -73,7 +73,7 @@ main{padding-bottom:96px}
 .brand .w2{font-weight:600;margin-left:-4px;background:linear-gradient(90deg,#f07a65,#7cbcd9);-webkit-background-clip:text;background-clip:text;color:transparent}
 
 /* Mic centred on the home screen, glides up once you start */
-.mic{transition:margin-top .9s cubic-bezier(.65,0,.25,1)}
+.mic{will-change:transform}
 body.home .mic{margin-top:max(0px,calc(50vh - 165px))}
 @supports(height:1dvh){body.home .mic{margin-top:max(0px,calc(50dvh - 165px))}}
 #mic.launch{animation:launch .45s ease-out}
