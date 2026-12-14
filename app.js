@@ -600,7 +600,7 @@ function refresh(){
   $('notecard').hidden=!hasNote; $('actions').hidden=!hasNote;
   $('said').hidden=!(hasRaw||typing);
   go.hidden=hasNote&&!(raw.value.trim().length>usedText.trim().length);
-  $('fine').textContent=$('region').value==='sg'?'No names, NRIC or contact details. Nothing about patients is saved on this phone.':'No names, DOBs or NHS numbers. Nothing about patients is saved on this phone.';
+  $('fine').textContent='No patient identifying information. Nothing about patients is saved on this phone.';
   if(!on)$('micl').textContent=hasNote?'Tap to add anything you missed':'Tap to start. Your note builds when you stop.';
 }
 raw.addEventListener('input',refresh);
@@ -612,7 +612,7 @@ refresh();
 
 // ---------- Updates ----------
 // The home-screen app can keep an old copy. On open, check version.json (never cached) and reload once if newer.
-const APP_VERSION='32';
+const APP_VERSION='33';
 if($('ver'))$('ver').textContent='Version '+APP_VERSION;
 fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{
   if(v&&v.version&&v.version!==APP_VERSION&&sessionStorage.getItem('reloadedFor')!==v.version){
@@ -675,3 +675,35 @@ $('asksend').onclick=ask;
 $('askq').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();ask()}});
 $('askclear').onclick=()=>{askHist=[];askBox.innerHTML='';$('asksheet').hidden=true};
 $('askq').addEventListener('input',()=>grow($('askq')));
+
+// Dictate a question into the Ask box (tap to start, tap to stop). Uses Groq Whisper with the dental word list.
+let askRec=null;
+$('askmic').onclick=async()=>{
+  const b=$('askmic'), q=$('askq'), gk=$('grkey').value.trim();
+  if(askRec){askRec.stop();return}
+  if(on){q.placeholder='Stop the note mic first.';return}
+  if(!gk){q.placeholder='Add your free Groq key in Settings to dictate.';openSet();return}
+  let s;try{s=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,channelCount:1}})}catch{q.placeholder='Microphone not allowed.';return}
+  const type=['audio/mp4','audio/webm;codecs=opus','audio/webm'].find(t=>window.MediaRecorder&&MediaRecorder.isTypeSupported(t));
+  const r=new MediaRecorder(s,type?{mimeType:type}:undefined), parts=[];
+  askRec=r;b.classList.add('rec');q.placeholder='Listening… tap the mic to stop';
+  r.ondataavailable=e=>{if(e.data.size)parts.push(e.data)};
+  r.onstop=async()=>{
+    askRec=null;b.classList.remove('rec');s.getTracks().forEach(t=>t.stop());
+    const blob=new Blob(parts,{type:r.mimeType||type||'audio/webm'});
+    if(blob.size<1500){q.placeholder='Ask Claude…';return}
+    q.placeholder='Transcribing…';b.disabled=true;
+    try{
+      const fd=new FormData(), ext=blob.type.includes('mp4')?'m4a':blob.type.includes('ogg')?'ogg':'webm';
+      fd.append('file',blob,'q.'+ext);fd.append('model','whisper-large-v3');fd.append('language','en');fd.append('temperature','0');
+      fd.append('prompt',('Dental question. '+TERMS.join(', ')).slice(0,800));
+      const res=await fetch(GROQ+'/audio/transcriptions',{method:'POST',headers:{Authorization:'Bearer '+gk},body:fd});
+      if(!res.ok)throw new Error(res.status===429?'Free limit reached, try again in a minute.':'Could not transcribe ('+res.status+').');
+      let t=((await res.json()).text||'').replace(/\b(thank(s| you) (so much )?for watching|please subscribe)[.!]?/gi,'').trim();
+      if(t){q.value=(q.value.trim()?q.value.trim()+' ':'')+t;grow(q);q.focus()}
+      q.placeholder='Ask Claude…';
+    }catch(e){q.placeholder=e.message||'Could not transcribe.'}
+    finally{b.disabled=false}
+  };
+  r.start();
+};

@@ -63,3 +63,6 @@ main{padding-bottom:96px}
 #askbar textarea{flex:1;min-height:44px;max-height:120px;border:1px solid var(--line);border-radius:22px;padding:10px 16px;background:var(--card);font-size:16px}
 #asksend{width:44px;height:44px;flex:none;border:0;border-radius:50%;background:var(--pri);color:#fff;font:600 20px Inter,sans-serif;cursor:pointer}
 #asksend:disabled{opacity:.5}
+#askmic{width:44px;height:44px;flex:none;border:1px solid var(--line);border-radius:50%;background:var(--card);color:var(--ink);display:grid;place-items:center;cursor:pointer}
+#askmic.rec{background:var(--mic);border-color:var(--mic);color:#fff;animation:askpulse 1.2s infinite}
+@keyframes askpulse{50%{opacity:.6}}
