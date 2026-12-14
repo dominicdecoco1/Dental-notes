@@ -605,7 +605,18 @@ $('typeit').onclick=()=>{closeMenu();typing=true;refresh();$('said').open=true;r
 let homeT=null;
 function setHome(){
   const b=document.body, idle=!on&&!out.value.trim()&&!raw.value.trim()&&!typing;
-  if(idle){clearTimeout(homeT);homeT=null;b.classList.add('home');return}
+  if(idle){
+    if(b.classList.contains('home'))return;
+    clearTimeout(homeT);homeT=null;
+    // Glide back down to the middle (same smooth GPU slide, in reverse).
+    const box=document.querySelector('.mic'), y0=box.getBoundingClientRect().top;
+    b.classList.add('home');
+    const dy=y0-box.getBoundingClientRect().top;
+    if(Math.abs(dy)<2)return;
+    box.style.transition='none';box.style.transform=`translate3d(0,${dy}px,0)`;
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{box.style.transition='transform .85s cubic-bezier(.22,1,.36,1)';box.style.transform='translate3d(0,0,0)'}));
+    setTimeout(()=>{box.style.transition='';box.style.transform=''},950);
+    return}
   if(b.classList.contains('home')&&!homeT){
     mic.classList.remove('launch');void mic.offsetWidth;mic.classList.add('launch');
     homeT=setTimeout(()=>{
@@ -636,7 +647,7 @@ refresh();
 
 // ---------- Updates ----------
 // The home-screen app can keep an old copy. On open, check version.json (never cached) and reload once if newer.
-const APP_VERSION='43';
+const APP_VERSION='44';
 if($('ver'))$('ver').textContent='Version '+APP_VERSION;
 fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{
   if(v&&v.version&&v.version!==APP_VERSION&&sessionStorage.getItem('reloadedFor')!==v.version){
