@@ -15,14 +15,13 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=4">
 <link rel="icon" type="image/png" href="icon-512.png">
-<link rel="stylesheet" href="style.css?v=31">
+<link rel="stylesheet" href="style.css?v=32">
 </head>
 <body>
 <main>
 <div class="top"><h1>Smart Notes</h1>
 <div class="menuwrap"><button class="ghost dots" id="menub" aria-haspopup="true" aria-expanded="false" aria-label="More">⋯</button>
 <div class="menu" id="menu" hidden>
-<button id="askb">Ask Claude</button>
 <button id="rxb">Prescribing</button>
 <button id="dzb">Oral diseases</button>
 <button id="mronjb">MRONJ</button>
@@ -33,13 +32,6 @@
 <button id="setb" aria-expanded="false">Settings</button>
 </div></div></div>
 
-<section class="card" id="asksheet" hidden>
-<p class="lab"><span>Ask Claude</span><button class="pill" id="askclose">Close</button></p>
-<div id="askmsgs"></div>
-<textarea id="askq" rows="2" placeholder="Ask a dental question, e.g. Amoxicillin dose for a child of 20kg?"></textarea>
-<div class="row2"><button id="asksend" class="main">Ask</button><button id="askclear" class="sec">New chat</button></div>
-<p class="small" id="askfine">No patient names, NRIC or contact details. Uses your Groq key (free), or your Claude key if one is in Settings. Answers can be wrong: check them, clinical judgement first.</p>
-</section>
 
 <section class="card" id="rxsheet" hidden>
 <p class="lab"><span id="rxtitle">Prescribing</span><button class="pill" id="rxclose">Close</button></p>
@@ -119,7 +111,14 @@ LA: Lignospan 2% 1:80k, 1 cart buccal inf, BN ___"></textarea>
 </details>
 
 <p class="fine" id="fine">No names, DOBs or NHS numbers. Nothing about patients is saved on this phone.</p>
+<section class="card" id="asksheet" hidden>
+<p class="lab"><span>Ask Claude</span><button class="pill" id="askclear">New chat</button></p>
+<div id="askmsgs"></div>
+<p class="small" id="askfine">Uses your Groq key (free), or your Claude key if set. No patient names, NRIC or contact details. Answers can be wrong: clinical judgement first.</p>
+</section>
 </main>
-<script type="module" src="app.js?v=31"></script>
+<div id="askbar"><textarea id="askq" rows="1" placeholder="Ask Claude a dental question…" aria-label="Ask Claude"></textarea><button id="asksend" aria-label="Send">↑</button></div>
+
+<script type="module" src="app.js?v=32"></script>
 </body>
 </html>

@@ -612,7 +612,7 @@ refresh();
 
 // ---------- Updates ----------
 // The home-screen app can keep an old copy. On open, check version.json (never cached) and reload once if newer.
-const APP_VERSION='31';
+const APP_VERSION='32';
 if($('ver'))$('ver').textContent='Version '+APP_VERSION;
 fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{
   if(v&&v.version&&v.version!==APP_VERSION&&sessionStorage.getItem('reloadedFor')!==v.version){
@@ -665,14 +665,13 @@ async function askModel(system,msgs){
 async function ask(){
   const q=$('askq').value.trim();if(!q)return;
   if(!$('ankey').value.trim()&&!$('grkey').value.trim()){addMsg('a','Add your free Groq key in Settings first.');openSet();return}
-  $('askq').value='';addMsg('q',q);const a=addMsg('a','Thinking…');$('asksend').disabled=true;
+  $('askq').value='';grow($('askq'));$('asksheet').hidden=false;addMsg('q',q);const a=addMsg('a','Thinking…');$('asksend').disabled=true;
   askHist.push({role:'user',content:q});askHist=askHist.slice(-8);
   try{const ans=await askModel(askContext(askHist.filter(m=>m.role==='user').map(m=>m.content).join(' ')),askHist);a.textContent=ans||'No answer came back. Try again.';askHist.push({role:'assistant',content:ans})}
   catch(e){a.textContent=e.message||'Something went wrong.';askHist.pop()}
   finally{$('asksend').disabled=false}
 }
-$('askb').onclick=()=>{closeMenu();$('asksheet').hidden=false;$('asksheet').scrollIntoView({behavior:'smooth'});setTimeout(()=>$('askq').focus(),300)};
-$('askclose').onclick=()=>{$('asksheet').hidden=true};
 $('asksend').onclick=ask;
 $('askq').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();ask()}});
-$('askclear').onclick=()=>{askHist=[];askBox.innerHTML='';$('askq').focus()};
+$('askclear').onclick=()=>{askHist=[];askBox.innerHTML='';$('asksheet').hidden=true};
+$('askq').addEventListener('input',()=>grow($('askq')));
