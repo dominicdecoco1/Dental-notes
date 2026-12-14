@@ -127,6 +127,10 @@ function newRecorder(){
   r.start();
   return r;
 }
+function setLevel(n,silent){const el=$('lvl');if(!el)return;
+  if(n<0){el.hidden=true;$('lvlw').hidden=true;return}
+  el.hidden=false;[...el.children].forEach((d,i)=>d.classList.toggle('on',i<n));
+  $('lvlw').hidden=!silent;$('micl').hidden=!!silent;}
 function cut(){ if(rec&&rec.state==='recording'){rec.stop();rec=newRecorder()} }
 async function grStart(){
   try{recStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,channelCount:1}})}
@@ -140,7 +144,7 @@ async function grStart(){
     const an=vadCtx.createAnalyser();an.fftSize=1024;
     vadCtx.createMediaStreamSource(recStream).connect(an);
     const buf=new Float32Array(an.fftSize);
-    let floor=0.01, quiet=0;
+    let floor=0.01, quiet=0, lv=0, lastTalk=Date.now();
     vadTimer=setInterval(()=>{
       if(!rec)return;
       an.getFloatTimeDomainData(buf);
@@ -148,7 +152,10 @@ async function grStart(){
       const rms=Math.sqrt(s/buf.length);
       floor=Math.min(Math.max(rms,0.002),floor*1.002+0.00002);
       const talking=rms>Math.max(0.012,floor*3);
-      if(talking){rec.speech=true;quiet=0}else quiet+=100;
+      if(talking){rec.speech=true;quiet=0;lastTalk=Date.now()}else quiet+=100;
+      // Signal dots: 0-5 lit by loudness (smoothed), and a warning after 15 s of silence.
+      const tgt=rms<0.006?0:rms<0.012?1:rms<0.025?2:rms<0.05?3:rms<0.09?4:5;
+      lv=tgt>lv?tgt:Math.max(tgt,lv-0.5);setLevel(Math.round(lv),Date.now()-lastTalk>15000);
       const age=Date.now()-rec.t0;
       if((rec.speech&&quiet>=700&&age>=3000)||age>=15000)cut();
     },100);
@@ -156,6 +163,7 @@ async function grStart(){
   await keepAwake();ui(true);st.textContent='';showLive();
 }
 function grStop(){
+  setLevel(-1);
   clearInterval(vadTimer);vadTimer=null;
   if(rec&&rec.state==='recording')rec.stop();
   rec=null;
@@ -671,7 +679,7 @@ refresh();
 
 // ---------- Updates ----------
 // The home-screen app can keep an old copy. On open, check version.json (never cached) and reload once if newer.
-const APP_VERSION='48';
+const APP_VERSION='49';
 if($('ver'))$('ver').textContent='Version '+APP_VERSION;styleCount();$('stylex')&&($('stylex').onclick=()=>{if(confirm('Forget the wording the app has learned from your edits?')){localStorage.removeItem(STYLE_KEY);idbPut(STYLE_KEY,'[]');styleCount()}});
 fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{
   if(v&&v.version&&v.version!==APP_VERSION&&sessionStorage.getItem('reloadedFor')!==v.version){

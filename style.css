@@ -115,3 +115,10 @@ html[data-theme="lightglass"] .menu{background:rgba(255,255,255,.82)}
 
 .xbtn{width:34px;height:34px;flex:none;border-radius:50%;display:grid;place-items:center;cursor:pointer;color:var(--ink);background:light-dark(rgba(0,0,0,.05),rgba(255,255,255,.08));border:1px solid light-dark(#dfe6e9,rgba(255,255,255,.16));box-shadow:inset 0 1px 0 rgba(255,255,255,.14);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);padding:0}
 .pill{font:500 13px Inter,sans-serif;color:var(--ink);padding:6px 12px;border-radius:14px;cursor:pointer;background:light-dark(rgba(0,0,0,.05),rgba(255,255,255,.08));border:1px solid light-dark(#dfe6e9,rgba(255,255,255,.16))}
+
+/* recording signal dots (option D, coral) */
+#lvl{display:flex;gap:8px;justify-content:center;height:12px;align-items:center;margin-top:10px}
+#lvl[hidden],#lvlw[hidden],#micl[hidden]{display:none}
+#lvl i{width:10px;height:10px;border-radius:50%;background:light-dark(rgba(0,0,0,.12),rgba(255,255,255,.14));transition:background .12s,box-shadow .12s}
+#lvl i.on{background:#f07a65;box-shadow:0 0 8px rgba(240,122,101,.7)}
+.lvlw{font-size:13px;color:light-dark(#8a5300,#ffcf8a);background:rgba(255,190,90,.12);border:1px solid rgba(255,190,90,.35);padding:6px 12px;border-radius:10px}
