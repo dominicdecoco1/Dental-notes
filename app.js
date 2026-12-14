@@ -578,7 +578,7 @@ refresh();
 
 // ---------- Updates ----------
 // The home-screen app can keep an old copy. On open, check version.json (never cached) and reload once if newer.
-const APP_VERSION='28';
+const APP_VERSION='29';
 if($('ver'))$('ver').textContent='Version '+APP_VERSION;
 fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{
   if(v&&v.version&&v.version!==APP_VERSION&&sessionStorage.getItem('reloadedFor')!==v.version){
@@ -586,7 +586,7 @@ fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():nul
   }
 }).catch(()=>{});
 
-// ---------- One-tap LA lines (Settings > My LA lines) ----------
+// ---------- One-tap LA lines (Settings > LA list) ----------
 function drawLA(){
   const box=$('lachips'),l=laLines();box.innerHTML='';
   for(const line of l){const b=document.createElement('button');b.className='pill';b.textContent='+ '+(line.length>34?line.slice(0,32)+'…':line);b.title=line;
