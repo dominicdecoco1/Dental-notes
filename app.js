@@ -249,20 +249,20 @@ function styleRules(text){
   return `Style rules:
 - Be as terse as possible: the fewest words that keep the full clinical meaning. Telegraphic style, no full sentences, no filler ("patient reports", "noted", "there is").
 - Terse never means dropping clinical detail. Keep every pain descriptor that was MENTIONED (character e.g. throbbing, aching, sharp, dull; onset, duration, triggers, relieving factors, radiation, night pain, severity, analgesics), briefly, e.g. "throbbing pain 47, 3/7, worse hot & biting, ibuprofen helps". Never add a descriptor that wasn't mentioned.
-- Use standard dental shorthand (NAD, MOD, DO, BW, OPG, OHI, S&P, PA, LA, TTP, Hx, c/o, NKDA, Rx, Tx, XLA, POIG, NV).
+- Use standard dental shorthand (NAD, MOD, DO, BW, OPG, OHI, ${$('region').value==='sg'?'SAP':'S&P'}, PA, LA, TTP, Hx, c/o, NKDA, Rx, Tx, XLA, POIG, NV).${$('region').value==='sg'?' The dentist\'s own abbreviations: electric toothbrush = ETB, twice daily = BD (e.g. "ETB BD"), bitewing(s) = BW, scale and polish = SAP, topical fluoride / fluoride varnish = TP. A gap between two back teeth is an "open contact" (e.g. "open contact #25-26"); "diastema" only for spacing between front teeth.':''}
 ${toothRule()}
 - If only a region is given and no tooth can be worked out, use URQ, ULQ, LLQ, LRQ (or "upper anteriors", "lower anteriors").
-- Fracture is written as "#", e.g. "Horizontal # 21".
+${$('region').value==='sg'?'':'- Fracture is written as "#", e.g. "Horizontal # UR1".'}
 - Time periods: months as x/12 (3 months = 3/12, 6 months = 6/12, 7 months = 7/12), weeks as x/52 (2 weeks = 2/52), days as x/7 (5 days = 5/7). "Usual/routine/normal recall" = "Recall 6/12". Never write a recall interval that was not said.
 - Spell dental terms, materials and drugs correctly. Glossary: ${glossary(text)}.
 - Typical speech-to-text mishearings: ${FIXES}
 - The dictation is a speech-to-text transcript and may contain misheard words, filler, repeats and self-corrections ("no wait, the 47"). Interpret it as the dentist meant it. Common mishearings: "sex"/"sick"/"sticks" = six, "for" = four, "ate" = eight, "too" = two (e.g. "lower right sex" = lower right six). The tooth the DENTIST names wins over the patient's vague description of where it hurts.
 - Ignore stray phrases the speech-to-text invents in silence, e.g. "Thank you for watching", "Thanks for watching", "Subscribe".
 - Remove names, dates of birth, addresses or other patient identifiers.
-${$('region').value==='uk'?'- BPE as two rows of three, upper then lower, e.g. "212/222". Keep * for furcation.\n':''}- No markdown: no ** and no "#" headings (only use # to mean fracture). Output the note only, nothing before or after.${extra?'\n- Also: '+extra:''}`;
+${$('region').value==='uk'?'- BPE as two rows of three, upper then lower, e.g. "212/222". Keep * for furcation.\n':''}- No markdown: no ** and no "#" headings (${$('region').value==='sg'?'# only before tooth numbers':'only use # to mean fracture'}). Output the note only, nothing before or after.${extra?'\n- Also: '+extra:''}`;
 }
 function toothRule(){
-  if($('region').value==='sg') return `- Teeth: ALWAYS the FDI two-digit number, NEVER words. "Lower right six" / "LR6" = 46, "upper right central" = 11, "upper left central" = 21, "lower left six" = 36, "upper right seven" = 17. Primary 51-85. A tooth described by position ("the tooth in front of the lower right wisdom tooth") becomes its number (47). Template text such as "LL8 / LR8" becomes 38 / 48.`;
+  if($('region').value==='sg') return `- Teeth: ALWAYS "#" + the FDI two-digit number, NEVER words: "#21", "#46". Ranges/adjacent teeth: "#25-26". Surfaces go straight after the number in lower case: "#26m" (mesial), "#36mo", "#11b". "Lower right six" / "LR6" = #46, "upper right central" = 11, "upper left central" = 21, "lower left six" = 36, "upper right seven" = 17. Primary #51-85. A tooth described by position ("the tooth in front of the lower right wisdom tooth") becomes its number (#47). Template text such as "LL8 / LR8" becomes #38 / #48. Here "#" marks a tooth, so write fractures in words ("fracture", "chip"), never as "#".`;
   return `- Teeth: ALWAYS UK quadrant shorthand, NEVER words and never FDI numbers: UR, UL, LL, LR + tooth 1-8 with no space. "Lower right six" = LR6, "upper right central" = UR1, "upper left central" = UL1, "lower left wisdom tooth" = LL8, "upper right seven" = UR7. Primary teeth use letters: "lower left primary second molar" = LLE. A tooth described by position ("the tooth in front of the lower right wisdom tooth") becomes LR7. If the dentist says an FDI number like "46", write LR6.`;
 }
 function regionRules(){
@@ -275,15 +275,17 @@ function templateRules(){
 - Things the patient or dentist actually SAID count, including negatives: "no changes to health", "no new allergies", "nothing else" (meds), "no concerns" -> record them (e.g. "MH- atorvastatin only. No allergies. No changes", "C/O- nil"). Correct obvious drug misspellings (atovastatin = atorvastatin).
 - Things done and said aloud count too: "screening for oral cancer" -> "Oral cancer screening- done"; "gums look healthy" -> "Gingivae healthy".
 - Only record what was actually said or asked. A value never said (e.g. recall interval, risk levels, BPE) is left out and goes in REMINDERS instead. HPC: only the questions the dentist asked and the patient's answers (e.g. if radiation was asked, write the answer; do not add lingers, night pain, severity, swelling etc. if not asked).
-- Do NOT write a staff/surgery header (e.g. "BB/___ present", "SURGERY") and leave out "pt happy". Start with the appointment title line.
+- Do NOT write a staff/surgery header (e.g. "BB/___ present", "SURGERY") and leave out "pt happy". ${$('region').value==='sg'?'Do NOT write an appointment title line (no "Recall exam", "CHECKUP"): start straight with the first heading, e.g. "C/O- ...". If the visit had two appointment types, separate the two notes with a blank line only.':'Start with the appointment title line.'}
 ${$('region').value==='uk'?'- On the line straight after the title, always write: "Capacity and consent confirmed for appt to proceed".':'- Do not write a "capacity and consent confirmed" line.'}
 - If the visit covered more than one appointment type (e.g. recall exam then a filling), write each note one after another, separated by a blank line.
 
 Things the dentist says that MUST be in the note when said (never drop them):
+- C/O is ONLY the patient's main complaint(s) and its symptoms (e.g. "C/O- incisal edge chip #21, no pain"). Findings the dentist spots (gaps, spots, wear, caries) go under their own headings below, not in C/O.
 - Every intra-oral and extra-oral finding (caries with tooth and surface, plaque, calculus, gingivae, bleeding, wear/attrition, soft tissues).
 - Radiographs and other special investigations (sensibility tests, TTP, perio probing, photos): what was taken/done, the reason if said (e.g. "2 yrs since last"), AND the findings, e.g. "PA 46: deep distal caries into pulp". Never assume the film type: "one on the left, one on the right" = "Radiographs L+R" (only write BW/PA/OPG if said).
 - Diagnosis.
-- Every treatment option discussed, including leaving it alone and what may happen then, which one the patient chose, cost, appointment length and number of visits if said.
+- Every treatment option discussed, including leaving it alone and what may happen then, which one the patient chose, cost, appointment length and number of visits if said. The options list holds only what was offered/discussed (and accepted or declined); treatment actually DONE today goes only under "Tx today", never repeated under options.
+- Any reason the dentist gives for a decision or for an option being unsuitable, as its own short bullet (e.g. "- #21 chip very small, composite unsuitable").
 - Risks explained to the patient: a line "Risks:" then each risk as its own short "- " bullet (e.g. "- pulp may die -> RCT (up to 15%)"), then "Pt understood" if said.
 - Treatment done today, prescriptions (only drugs and doses actually said), advice given.
 - The plan in order and patient requests (e.g. "Pt would like S&P").
@@ -444,6 +446,8 @@ function tidy(note){
     out.push(l);
   }
   let t=out.join('\n').replace(/\n{3,}/g,'\n\n').trim();
+  // Singapore: no appointment title line at the top.
+  if($('region').value==='sg'){const f=t.split('\n')[0].trim().toLowerCase();if(f&&!/[:-]/.test(f)&&(/^(recall|check-?up|routine)/.test(f)||TEMPLATES.some(x=>x.name.toLowerCase()===f)))t=t.split('\n').slice(1).join('\n').trim()}
   // Exactly one NV line, at the very end.
   t=t.replace(/^\s*(Next visit|TCA)\s*[:-]\s*/gim,'NV: ');
   const nv=[...t.matchAll(/^\s*NV\s*[:-]\s*(.*)$/gim)].map(m=>m[1].trim()).filter(x=>x&&!/^_+$/.test(x));
@@ -696,7 +700,7 @@ refresh();
 
 // ---------- Updates ----------
 // The home-screen app can keep an old copy. On open, check version.json (never cached) and reload once if newer.
-const APP_VERSION='51';
+const APP_VERSION='52';
 if($('ver'))$('ver').textContent='Version '+APP_VERSION;styleCount();$('stylex')&&($('stylex').onclick=()=>{if(confirm('Forget the wording the app has learned from your edits?')){localStorage.removeItem(STYLE_KEY);idbPut(STYLE_KEY,'[]');styleCount()}});
 fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{
   if(v&&v.version&&v.version!==APP_VERSION&&sessionStorage.getItem('reloadedFor')!==v.version){
