@@ -15,7 +15,7 @@ const $ = id => document.getElementById(id);
 const raw=$('raw'), out=$('out'), st=$('status'), live=$('live'), mic=$('mic');
 const get=(k,d)=>{try{return localStorage.getItem(k)??d}catch{return d}};
 const put=(k,v)=>{try{localStorage.setItem(k,v)}catch{}};
-const fields={region:'uk',grkey:'',dgkey:'',ankey:'',words:'',lalines:'',extra:'',grmodel:'openai/gpt-oss-120b'};
+const fields={region:'uk',mailto:'',grkey:'',dgkey:'',ankey:'',words:'',lalines:'',extra:'',grmodel:'openai/gpt-oss-120b'};
 // Settings are saved in two places on the phone (localStorage + IndexedDB) so the key survives app restarts.
 const idb=(()=>{try{const r=indexedDB.open('ednotes',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');return new Promise(ok=>{r.onsuccess=()=>ok(r.result);r.onerror=()=>ok(null)})}catch{return Promise.resolve(null)}})();
 const idbPut=async(k,v)=>{const db=await idb;if(!db)return;try{db.transaction('kv','readwrite').objectStore('kv').put(v,k)}catch{}};
@@ -51,6 +51,16 @@ $('paste').onclick=async()=>{
   try{const t=(await navigator.clipboard.readText()||'').trim();if(!t){st.textContent='Clipboard is empty.';return}
     addText(t);closeMenu();st.textContent='Pasted. Building note…';go.click()}
   catch{raw.focus();st.textContent='Press and hold in the box, then Paste.'}
+};
+// Email: opens the phone's Mail app with the note filled in; the dentist presses Send. Nothing goes through a server.
+$('email').onclick=()=>{
+  const to=$('mailto').value.trim();
+  if(!to){st.textContent='Add the email address to send notes to in Settings first.';openSet();$('mailto').focus();return}
+  if(!out.value.trim())return;
+  learnEdits();
+  const d=new Date().toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
+  location.href='mailto:'+encodeURIComponent(to).replace(/%40/g,'@')+'?subject='+encodeURIComponent('Dental note '+d)+'&body='+encodeURIComponent(out.value);
+  copied=true;st.textContent='Opening Mail… press Send, then tap Next patient.';
 };
 $('copy').onclick=async()=>{
   learnEdits();
@@ -686,7 +696,7 @@ refresh();
 
 // ---------- Updates ----------
 // The home-screen app can keep an old copy. On open, check version.json (never cached) and reload once if newer.
-const APP_VERSION='50';
+const APP_VERSION='51';
 if($('ver'))$('ver').textContent='Version '+APP_VERSION;styleCount();$('stylex')&&($('stylex').onclick=()=>{if(confirm('Forget the wording the app has learned from your edits?')){localStorage.removeItem(STYLE_KEY);idbPut(STYLE_KEY,'[]');styleCount()}});
 fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{
   if(v&&v.version&&v.version!==APP_VERSION&&sessionStorage.getItem('reloadedFor')!==v.version){

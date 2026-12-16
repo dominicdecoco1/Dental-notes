@@ -122,3 +122,8 @@ html[data-theme="lightglass"] .menu{background:rgba(255,255,255,.82)}
 #lvl i{width:10px;height:10px;border-radius:50%;background:light-dark(rgba(0,0,0,.12),rgba(255,255,255,.14));transition:background .12s,box-shadow .12s}
 #lvl i.on{background:#f07a65;box-shadow:0 0 8px rgba(240,122,101,.7)}
 .lvlw{font-size:13px;color:light-dark(#8a5300,#ffcf8a);background:rgba(255,190,90,.12);border:1px solid rgba(255,190,90,.35);padding:6px 12px;border-radius:10px}
+
+/* Email (main) + small Copy beside it */
+.sendrow{display:flex;gap:10px;margin-bottom:10px}
+.sendrow #email{flex:1;margin:0;display:flex;align-items:center;justify-content:center;gap:10px}
+.sendrow #copy{width:58px;flex:none;margin:0;display:grid;place-items:center;padding:0}
